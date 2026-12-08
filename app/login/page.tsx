@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { LoginForm } from "@/components/auth/login-form";
 import { AwningDivider, BrandLogo } from "@/components/ui";
@@ -13,6 +14,7 @@ async function LoginContent({
 }: {
   searchParamsPromise: Promise<{ next?: string }>;
 }) {
+  await connection();
   const supabaseConfigured = hasSupabasePublicConfig();
   const initialLanguage = await getRequestLanguage();
   const params = await searchParamsPromise;

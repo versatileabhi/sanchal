@@ -242,15 +242,16 @@ export async function getStoreAvailability(
   }));
 }
 
-interface RawLedgerRow extends StockLedgerRecord {
-  products:
-    | { name: string; base_unit_label: string }
-    | Array<{ name: string; base_unit_label: string }>
-    | null;
-  inventory_batches:
-    | { batch_kind: BatchKind; batch_code: string | null }
-    | Array<{ batch_kind: BatchKind; batch_code: string | null }>
-    | null;
+interface LedgerProductLookupRow {
+  id: string;
+  name: string;
+  base_unit_label: string;
+}
+
+interface LedgerBatchLookupRow {
+  id: string;
+  batch_kind: BatchKind;
+  batch_code: string | null;
 }
 
 /**
@@ -266,7 +267,7 @@ export async function getStoreStockLedger(
   let query = supabase
     .from("stock_ledger")
     .select(
-      "id, store_id, product_id, batch_id, movement_type, quantity_delta_base_units, unit_cost, reference_type, reference_id, reason, actor_profile_id, idempotency_key, created_at, products ( name, base_unit_label ), inventory_batches ( batch_kind, batch_code )",
+      "id, store_id, product_id, batch_id, movement_type, quantity_delta_base_units, unit_cost, reference_type, reference_id, reason, actor_profile_id, idempotency_key, created_at",
     )
     .eq("store_id", storeId)
     .order("created_at", { ascending: false })
@@ -282,7 +283,7 @@ export async function getStoreStockLedger(
     query = query.lte("created_at", options.to);
   }
 
-  const { data, error } = await query.returns<RawLedgerRow[]>();
+  const { data, error } = await query.returns<StockLedgerRecord[]>();
   if (error) {
     throw new InventoryServiceError(
       "LEDGER_READ_FAILED",
@@ -291,13 +292,50 @@ export async function getStoreStockLedger(
     );
   }
 
-  return (data ?? []).map((row) => {
-    const product = Array.isArray(row.products)
-      ? row.products[0]
-      : row.products;
-    const batch = Array.isArray(row.inventory_batches)
-      ? row.inventory_batches[0]
-      : row.inventory_batches;
+  const rows = data ?? [];
+  if (rows.length === 0) {
+    return [];
+  }
+
+  const productIds = Array.from(new Set(rows.map((row) => row.product_id)));
+  const batchIds = Array.from(new Set(rows.map((row) => row.batch_id)));
+
+  const [productsResult, batchesResult] = await Promise.all([
+    supabase
+      .from("products")
+      .select("id, name, base_unit_label")
+      .eq("store_id", storeId)
+      .in("id", productIds)
+      .returns<LedgerProductLookupRow[]>(),
+    supabase
+      .from("inventory_batches")
+      .select("id, batch_kind, batch_code")
+      .eq("store_id", storeId)
+      .in("id", batchIds)
+      .returns<LedgerBatchLookupRow[]>(),
+  ]);
+
+  if (productsResult.error || batchesResult.error) {
+    throw new InventoryServiceError(
+      "LEDGER_READ_FAILED",
+      "Unable to load stock ledger details.",
+      500,
+    );
+  }
+
+  const productById = new Map<string, LedgerProductLookupRow>();
+  for (const product of productsResult.data ?? []) {
+    productById.set(product.id, product);
+  }
+
+  const batchById = new Map<string, LedgerBatchLookupRow>();
+  for (const batch of batchesResult.data ?? []) {
+    batchById.set(batch.id, batch);
+  }
+
+  return rows.map((row) => {
+    const product = productById.get(row.product_id);
+    const batch = batchById.get(row.batch_id);
 
     return {
       id: row.id,

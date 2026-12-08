@@ -64,9 +64,7 @@ export function PurchasesWorkspace({
     variant: "success" | "danger" | "warning" | "info";
     message: string;
   } | null>(null);
-  const [confirmIdempotencyKey, setConfirmIdempotencyKey] = useState(() =>
-    crypto.randomUUID(),
-  );
+  const confirmIdempotencyKeyRef = useRef<string | null>(null);
 
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -91,7 +89,7 @@ export function PurchasesWorkspace({
     if (json.ok && json.data) {
       setSelectedDetail(json.data);
       setDraftLines(json.data.lines);
-      setConfirmIdempotencyKey(crypto.randomUUID());
+      confirmIdempotencyKeyRef.current = crypto.randomUUID();
       return json.data;
     }
     return null;
@@ -361,7 +359,11 @@ export function PurchasesWorkspace({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ idempotencyKey: confirmIdempotencyKey }),
+          body: JSON.stringify({
+            idempotencyKey:
+              confirmIdempotencyKeyRef.current ??
+              (confirmIdempotencyKeyRef.current = crypto.randomUUID()),
+          }),
         },
       );
 

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { KhataWorkspace } from "@/components/khata/khata-workspace";
 import { MerchantHeader } from "@/components/layout/merchant-header";
@@ -11,6 +12,7 @@ import { hasSupabasePublicConfig } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 async function KhataContent() {
+  await connection();
   const fallbackLang = await getRequestLanguage();
 
   if (!hasSupabasePublicConfig()) {

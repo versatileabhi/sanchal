@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignOutButton } from "@/components/merchant/sign-out-button";
 import { OnboardingForm } from "@/components/stores/onboarding-form";
@@ -11,6 +12,7 @@ import { hasSupabasePublicConfig } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 async function OnboardingContent() {
+  await connection();
   const cookieLang = await getRequestLanguage();
 
   if (!hasSupabasePublicConfig()) {

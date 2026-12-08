@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { MerchantHeader } from "@/components/layout/merchant-header";
 import { StoreShareCard } from "@/components/storefront/store-share-card";
@@ -22,6 +23,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatINR } from "@/lib/utils/currency";
 
 async function DashboardContent() {
+  await connection();
   const fallbackLang = await getRequestLanguage();
 
   if (!hasSupabasePublicConfig()) {

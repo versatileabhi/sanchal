@@ -8,6 +8,7 @@ import {
 } from "@/features/catalog/service";
 import {
   computeDerivedAvailability,
+  getStoreStockLedger,
   InventoryServiceError,
   reconcileBatchesAgainstLedger,
   recordInventoryAdjustment,
@@ -271,5 +272,138 @@ describe("Slice 2 SQL migration invariants", () => {
         new RegExp(`revoke all on function public\\.${fn}[\\s\\S]*from public, anon`, "i"),
       );
     }
+  });
+});
+
+describe("getStoreStockLedger", () => {
+  function createQueryChain<T>(result: { data: T | null; error: unknown }) {
+    const chain = {
+      select: vi.fn(),
+      eq: vi.fn(),
+      in: vi.fn(),
+      order: vi.fn(),
+      limit: vi.fn(),
+      gte: vi.fn(),
+      lte: vi.fn(),
+      returns: vi.fn().mockResolvedValue(result),
+    };
+    chain.select.mockReturnValue(chain);
+    chain.eq.mockReturnValue(chain);
+    chain.in.mockReturnValue(chain);
+    chain.order.mockReturnValue(chain);
+    chain.limit.mockReturnValue(chain);
+    chain.gte.mockReturnValue(chain);
+    chain.lte.mockReturnValue(chain);
+    return chain;
+  }
+
+  it("queries flat stock_ledger columns and resolves product and batch metadata separately", async () => {
+    const ledgerChain = createQueryChain({
+      data: [
+        {
+          id: "led-1",
+          store_id: "store-1",
+          product_id: "prod-1",
+          batch_id: "batch-1",
+          movement_type: "OPENING_STOCK",
+          quantity_delta_base_units: 12,
+          unit_cost: null,
+          reference_type: "MANUAL_ADJUSTMENT",
+          reference_id: null,
+          reason: "Opening balance",
+          actor_profile_id: "user-1",
+          idempotency_key: "key-1",
+          created_at: "2026-12-08T10:00:00.000Z",
+        },
+      ],
+      error: null,
+    });
+    const productsChain = createQueryChain({
+      data: [{ id: "prod-1", name: "Amul Taaza 500 ml", base_unit_label: "packet" }],
+      error: null,
+    });
+    const batchesChain = createQueryChain({
+      data: [{ id: "batch-1", batch_kind: "DEFAULT_MANUAL", batch_code: null }],
+      error: null,
+    });
+
+    const fromSpy = vi.fn((table: string) => {
+      if (table === "stock_ledger") return ledgerChain;
+      if (table === "products") return productsChain;
+      if (table === "inventory_batches") return batchesChain;
+      throw new Error(`Unexpected table ${table}`);
+    });
+
+    const fakeClient = {
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { id: "user-1" } },
+          error: null,
+        }),
+      },
+      from: fromSpy,
+    } as unknown as SupabaseClient;
+
+    const entries = await getStoreStockLedger(fakeClient, "store-1");
+
+    expect(ledgerChain.select).toHaveBeenCalledWith(
+      "id, store_id, product_id, batch_id, movement_type, quantity_delta_base_units, unit_cost, reference_type, reference_id, reason, actor_profile_id, idempotency_key, created_at",
+    );
+    expect(ledgerChain.select.mock.calls[0]?.[0]).not.toContain("products (");
+    expect(productsChain.eq).toHaveBeenCalledWith("store_id", "store-1");
+    expect(productsChain.in).toHaveBeenCalledWith("id", ["prod-1"]);
+    expect(batchesChain.eq).toHaveBeenCalledWith("store_id", "store-1");
+    expect(batchesChain.in).toHaveBeenCalledWith("id", ["batch-1"]);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      id: "led-1",
+      productName: "Amul Taaza 500 ml",
+      baseUnitLabel: "packet",
+      batchKind: "DEFAULT_MANUAL",
+      batchCode: null,
+    });
+  });
+
+  it("returns an empty array without extra lookup queries when stock_ledger is empty", async () => {
+    const ledgerChain = createQueryChain({ data: [], error: null });
+    const fromSpy = vi.fn(() => ledgerChain);
+
+    const fakeClient = {
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { id: "user-1" } },
+          error: null,
+        }),
+      },
+      from: fromSpy,
+    } as unknown as SupabaseClient;
+
+    const entries = await getStoreStockLedger(fakeClient, "store-1");
+
+    expect(entries).toEqual([]);
+    expect(fromSpy).toHaveBeenCalledTimes(1);
+    expect(fromSpy).toHaveBeenCalledWith("stock_ledger");
+  });
+
+  it("throws LEDGER_READ_FAILED when stock_ledger query returns an error", async () => {
+    const ledgerChain = createQueryChain({
+      data: null,
+      error: { message: "rls or relation failure" },
+    });
+
+    const fakeClient = {
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { id: "user-1" } },
+          error: null,
+        }),
+      },
+      from: vi.fn(() => ledgerChain),
+    } as unknown as SupabaseClient;
+
+    await expect(getStoreStockLedger(fakeClient, "store-1")).rejects.toMatchObject({
+      code: "LEDGER_READ_FAILED",
+      statusCode: 500,
+    });
   });
 });

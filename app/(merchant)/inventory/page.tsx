@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { InventoryWorkspace } from "@/components/inventory/inventory-workspace";
 import { MerchantHeader } from "@/components/layout/merchant-header";
@@ -12,6 +13,7 @@ import { hasSupabasePublicConfig } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 async function InventoryContent() {
+  await connection();
   const fallbackLang = await getRequestLanguage();
 
   if (!hasSupabasePublicConfig()) {

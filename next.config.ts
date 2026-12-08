@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  allowedDevOrigins: ["172.31.96.1", "localhost"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

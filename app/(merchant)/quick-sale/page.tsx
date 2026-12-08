@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { QuickSaleWorkspace } from "@/components/counter-sales/quick-sale-workspace";
 import { MerchantHeader } from "@/components/layout/merchant-header";
@@ -13,6 +14,7 @@ import { hasSupabasePublicConfig } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 async function QuickSaleContent() {
+  await connection();
   const fallbackLang = await getRequestLanguage();
 
   if (!hasSupabasePublicConfig()) {

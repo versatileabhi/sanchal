@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Alert,
   Badge,
@@ -72,9 +72,7 @@ export function QuickSaleWorkspace({
     initialCustomers[0]?.id ?? "",
   );
   const [upiMarkedReceived, setUpiMarkedReceived] = useState(false);
-  const [idempotencyKey, setIdempotencyKey] = useState(() =>
-    crypto.randomUUID(),
-  );
+  const idempotencyKeyRef = useRef<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [confirmation, setConfirmation] =
@@ -104,7 +102,7 @@ export function QuickSaleWorkspace({
       : 0;
 
   function resetDraftKey() {
-    setIdempotencyKey(crypto.randomUUID());
+    idempotencyKeyRef.current = crypto.randomUUID();
   }
 
   async function refreshData() {
@@ -180,7 +178,9 @@ export function QuickSaleWorkspace({
           upiMarkedReceived: paymentMode === "UPI" ? upiMarkedReceived : false,
           customerId: paymentMode === "KHATA" ? selectedCustomerId : null,
           discountTotal: 0,
-          idempotencyKey,
+          idempotencyKey:
+            idempotencyKeyRef.current ??
+            (idempotencyKeyRef.current = crypto.randomUUID()),
         }),
       });
 

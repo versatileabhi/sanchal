@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import {
   Alert,
@@ -21,6 +22,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBaseQuantity, formatINR } from "@/lib/utils/currency";
 
 async function HomeContent() {
+  await connection();
   const supabaseConfigured = hasSupabasePublicConfig();
   let activeStoreName: string | null = null;
   let profileLanguage: string | null = null;

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { MerchantHeader } from "@/components/layout/merchant-header";
 import { PurchasesWorkspace } from "@/components/purchases/purchases-workspace";
@@ -15,6 +16,7 @@ import { hasSupabasePublicConfig } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 async function PurchasesContent() {
+  await connection();
   const fallbackLang = await getRequestLanguage();
 
   if (!hasSupabasePublicConfig()) {

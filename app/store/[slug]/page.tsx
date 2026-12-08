@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { PublicCatalogue } from "@/components/storefront/public-catalogue";
 import { Alert } from "@/components/ui";
@@ -14,6 +15,7 @@ async function PublicStoreContent({
 }: {
   paramsPromise: Promise<{ slug: string }>;
 }) {
+  await connection();
   const { slug } = await paramsPromise;
 
   if (!hasSupabasePublicConfig()) {
