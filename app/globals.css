@@ -1,26 +1,102 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Bazaar warm cream & sandstone surfaces */
+  --surface-cream: #fbf6ee;
+  --surface-card: #fffdf9;
+  --surface-sandstone: #f3e8d6;
+  --surface-sandstone-deep: #e7d6bc;
+
+  /* Ink & borders */
+  --ink-primary: #221a14;
+  --ink-secondary: #5a4a3c;
+  --ink-muted: #7a6757;
+  --border-warm: #dfd0b8;
+  --border-strong: #c8b290;
+
+  /* Saffron / Terracotta primary accents */
+  --accent-saffron: #d95d24;
+  --accent-saffron-hover: #bd4c18;
+  --accent-saffron-soft: #fdebe1;
+
+  /* Deep forest-green secondary accents */
+  --accent-forest: #1b4d3e;
+  --accent-forest-hover: #143b2f;
+  --accent-forest-soft: #e3efe9;
+
+  /* Semantic status colours */
+  --status-amber: #b4690e;
+  --status-amber-soft: #fef3dc;
+  --status-danger: #b42318;
+  --status-danger-soft: #fde8e6;
+
+  /* Font fallbacks when Google Font variables resolve */
+  --font-latin-sans: var(--font-inter), "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-latin-display: var(--font-poppins), "Poppins", "Segoe UI", system-ui, sans-serif;
+  --font-indic-devanagari: var(--font-devanagari), "Noto Sans Devanagari", "Kohinoor Devanagari", "Mangal", sans-serif;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--surface-cream);
+  --color-foreground: var(--ink-primary);
+  --color-surface: var(--surface-card);
+  --color-sandstone: var(--surface-sandstone);
+  --color-sandstone-deep: var(--surface-sandstone-deep);
+  --color-border-warm: var(--border-warm);
+  --color-border-strong: var(--border-strong);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+
+  --color-saffron: var(--accent-saffron);
+  --color-saffron-hover: var(--accent-saffron-hover);
+  --color-saffron-soft: var(--accent-saffron-soft);
+
+  --color-forest: var(--accent-forest);
+  --color-forest-hover: var(--accent-forest-hover);
+  --color-forest-soft: var(--accent-forest-soft);
+
+  --color-amber-status: var(--status-amber);
+  --color-amber-soft: var(--status-amber-soft);
+  --color-danger-status: var(--status-danger);
+  --color-danger-soft: var(--status-danger-soft);
+
+  --font-sans: var(--font-latin-sans), var(--font-indic-devanagari);
+  --font-display: var(--font-latin-display), var(--font-indic-devanagari);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background-color: var(--surface-cream);
+  color: var(--ink-primary);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--surface-cream);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+}
+
+/* Subtle shop-awning stripe accent for headers and dividers */
+.bg-awning-stripe {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--accent-saffron) 0 18px,
+    var(--surface-cream) 18px 34px,
+    var(--accent-forest) 34px 52px,
+    var(--surface-cream) 52px 68px
+  );
+}
+
+/* Subtle warm ledger/kirana grid line-art motif */
+.bg-bazaar-motif {
+  background-color: var(--surface-cream);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(189, 76, 24, 0.08) 1px, transparent 0),
+    linear-gradient(to bottom, rgba(223, 208, 184, 0.16) 1px, transparent 1px);
+  background-size: 24px 24px, 100% 32px;
+}
+
+/* Tabular numerals for ₹ amounts and base-unit stock counts */
+.tabular-inr {
+  font-variant-numeric: tabular-nums;
 }
