@@ -53,7 +53,7 @@ export function UserAvatar({
       <span
         aria-label={name}
         className={cn(
-          "inline-flex shrink-0 items-center justify-center rounded-full border font-[family-name:var(--font-display)] font-bold tracking-tight select-none",
+          "inline-flex shrink-0 items-center justify-center rounded-none border font-[family-name:var(--font-display)] font-bold tracking-tight select-none",
           tone === "sidebar"
             ? "border-sidebar-border bg-sidebar-card text-sidebar-ink"
             : "border-border-strong bg-forest-soft text-forest-ink",
@@ -69,7 +69,7 @@ export function UserAvatar({
   return (
     <span
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border",
+        "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-none border",
         tone === "sidebar"
           ? "border-white/15 bg-sidebar-card"
           : "border-border-strong bg-surface",

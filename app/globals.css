@@ -163,6 +163,37 @@ body {
   transition: background-color 180ms ease, color 180ms ease;
 }
 
+/* GallaFlow UI uses hard corners. The floating mobile navigation is the sole pill. */
+.rounded,
+.rounded-sm,
+.rounded-md,
+.rounded-lg,
+.rounded-xl,
+.rounded-2xl,
+.rounded-3xl,
+.rounded-full,
+.rounded-b,
+.rounded-b-sm,
+.rounded-b-md,
+.rounded-b-lg,
+.rounded-b-xl,
+.rounded-b-2xl {
+  border-radius: 0 !important;
+}
+
+.mobile-bottom-tabbar {
+  border-radius: 9999px !important;
+  box-shadow:
+    0 10px 30px rgba(8, 44, 42, 0.22),
+    0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme="dark"] .mobile-bottom-tabbar {
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.48),
+    0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
 :lang(mr),
 :lang(hi),
 .font-devanagari {

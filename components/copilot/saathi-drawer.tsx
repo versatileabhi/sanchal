@@ -100,7 +100,7 @@ export function SaathiDrawer({
               setQuery(sample);
               void submitQuery(sample);
             }}
-            className="min-h-9 rounded-full border border-border-warm bg-sandstone/70 px-3 py-1 text-xs font-medium text-ink-secondary transition-colors hover:border-border-strong hover:bg-sandstone-deep hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+            className="min-h-9 rounded-none border border-border-warm bg-sandstone/70 px-3 py-1 text-xs font-medium text-ink-secondary transition-colors hover:border-border-strong hover:bg-sandstone-deep hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
           >
             {sample}
           </button>
@@ -129,7 +129,7 @@ export function SaathiDrawer({
       {result ? (
         <div
           lang={result.detectedLanguage}
-          className="rounded-xl border border-border-strong bg-sandstone/60 p-4 space-y-3 text-sm animate-gf-enter"
+          className="rounded-none border border-border-strong bg-sandstone/60 p-4 space-y-3 text-sm animate-gf-enter"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">

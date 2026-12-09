@@ -26,7 +26,7 @@ export function Alert({
     <div
       role={variant === "danger" || variant === "warning" ? "alert" : "status"}
       className={cn(
-        "rounded-xl border border-l-4 px-4 py-3 text-sm",
+        "rounded-none border border-l-4 px-4 py-3 text-sm",
         alertClasses[variant],
         className,
       )}

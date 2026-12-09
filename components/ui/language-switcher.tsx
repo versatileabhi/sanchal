@@ -64,7 +64,7 @@ export function LanguageSwitcher({
       <div
         role="group"
         aria-label={label}
-        className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border-warm bg-sandstone p-1"
+        className="inline-flex flex-wrap items-center gap-1 rounded-none border border-border-warm bg-sandstone p-1"
       >
         {LANGUAGE_OPTIONS.map((option) => {
           const isActive = activeLanguage === option.code;
@@ -76,7 +76,7 @@ export function LanguageSwitcher({
               disabled={isPending}
               onClick={() => void handleSelect(option.code)}
               className={cn(
-                "min-h-9 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all duration-150 sm:text-sm",
+                "min-h-9 rounded-none px-2.5 py-1 text-xs font-semibold transition-all duration-150 sm:text-sm",
                 option.code !== "en" && "font-devanagari font-normal",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron",
                 isActive

@@ -52,7 +52,7 @@ export function MerchantHeader({
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/dashboard"
-              className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+              className="rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
             >
               <BrandLogo variant="compact" />
             </Link>

@@ -102,14 +102,14 @@ export function StoreShareCard({
             width={124}
             height={124}
             unoptimized
-            className="rounded-xl border border-border-warm bg-[#F4F6FB] p-2"
+            className="rounded-none border border-border-warm bg-[#F4F6FB] p-2"
           />
         ) : (
-          <div className="h-[124px] w-[124px] rounded-xl border border-border-warm bg-sandstone/30" />
+          <div className="h-[124px] w-[124px] rounded-none border border-border-warm bg-sandstone/30" />
         )}
 
         <div className="flex-1 min-w-[220px] space-y-2.5 text-xs">
-          <p className="font-mono break-all rounded-lg border border-border-warm bg-sandstone/25 px-3 py-2 text-foreground">
+          <p className="font-mono break-all rounded-none border border-border-warm bg-sandstone/25 px-3 py-2 text-foreground">
             {publicUrl}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -120,7 +120,7 @@ export function StoreShareCard({
               <Link
                 href={publicPath}
                 target="_blank"
-                className="inline-flex min-h-9 items-center justify-center rounded-xl border border-border-strong bg-surface px-3 py-1.5 text-sm font-semibold text-forest hover:bg-sandstone"
+                className="inline-flex min-h-9 items-center justify-center rounded-none border border-border-strong bg-surface px-3 py-1.5 text-sm font-semibold text-forest hover:bg-sandstone"
               >
                 Open Catalogue
               </Link>

@@ -135,9 +135,9 @@ export function SalesTelemetryChart({
 
         <CardContent className="space-y-4">
           {/* Interactive Crosshair Summary Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-warm bg-sandstone/70 px-3.5 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-none border border-border-warm bg-sandstone/70 px-3.5 py-2.5 text-xs">
             <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-forest" />
+              <span className="h-2 w-2 rounded-none bg-forest" />
               <span className="font-semibold text-foreground tabular-inr">
                 {selectedBucket?.label}
               </span>
@@ -151,7 +151,7 @@ export function SalesTelemetryChart({
             </span>
           </div>
 
-          <div className="relative w-full overflow-hidden rounded-xl border border-border-warm bg-sandstone/50 p-3">
+          <div className="relative w-full overflow-hidden rounded-none border border-border-warm bg-sandstone/50 p-3">
             <svg
               viewBox={`0 0 ${width} ${height}`}
               className="h-44 w-full overflow-visible"
@@ -239,7 +239,7 @@ export function SalesTelemetryChart({
                     type="button"
                     onClick={() => setActiveIdx(idx)}
                     className={cn(
-                      "rounded-full py-1 text-[11px] font-medium transition-colors tabular-inr",
+                      "rounded-none py-1 text-[11px] font-medium transition-colors tabular-inr",
                       isSelected
                         ? "bg-foreground text-background font-semibold"
                         : "text-ink-muted hover:text-foreground",
@@ -263,7 +263,7 @@ export function SalesTelemetryChart({
         </CardHeader>
         <CardContent className="space-y-4">
           {completedSales.length === 0 ? (
-            <p className="rounded-xl border border-border-warm bg-sandstone/60 p-4 text-xs leading-relaxed text-ink-muted">
+            <p className="rounded-none border border-border-warm bg-sandstone/60 p-4 text-xs leading-relaxed text-ink-muted">
               No completed counter sales yet. Record a Quick Sale to see Cash,
               UPI, and Khata telemetry here.
             </p>
@@ -279,9 +279,9 @@ export function SalesTelemetryChart({
                       {formatINR(row.amount)} · {row.pct}%
                     </span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-sandstone">
+                  <div className="h-2 w-full overflow-hidden rounded-none bg-sandstone">
                     <div
-                      className={cn("h-full rounded-full transition-all duration-300", row.color)}
+                      className={cn("h-full rounded-none transition-all duration-300", row.color)}
                       style={{ width: `${Math.max(0, Math.min(100, row.pct))}%` }}
                     />
                   </div>
@@ -290,7 +290,7 @@ export function SalesTelemetryChart({
             </div>
           )}
 
-          <div className="rounded-xl border border-border-warm bg-sandstone/60 p-3 text-[11px] leading-relaxed text-ink-muted">
+          <div className="rounded-none border border-border-warm bg-sandstone/60 p-3 text-[11px] leading-relaxed text-ink-muted">
             UPI statuses remain strictly separated into <code>INITIATED</code>{" "}
             and <code>MERCHANT_MARKED_RECEIVED</code> unless provider-verified.
           </div>

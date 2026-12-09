@@ -312,7 +312,7 @@ export function QuickSaleWorkspace({
                       resetDraftKey();
                     }}
                     className={[
-                      "min-h-16 flex flex-col items-start justify-between rounded-xl border p-3.5 text-left transition-all duration-150",
+                      "min-h-16 flex flex-col items-start justify-between rounded-none border p-3.5 text-left transition-all duration-150",
                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron",
                       outOfStock
                         ? "cursor-not-allowed border-border-warm bg-sandstone/30 opacity-55"
@@ -425,7 +425,7 @@ export function QuickSaleWorkspace({
               </div>
 
               {paymentMode === "KHATA" ? (
-                <div className="rounded-xl border border-border-warm bg-sandstone/40 p-3 space-y-2">
+                <div className="rounded-none border border-border-warm bg-sandstone/40 p-3 space-y-2">
                   <Label htmlFor="qs-khata-customer">
                     Same-store Customer (Required for Khata)
                   </Label>
@@ -444,7 +444,7 @@ export function QuickSaleWorkspace({
                         setSelectedCustomerId(event.target.value);
                         resetDraftKey();
                       }}
-                      className="min-h-11 w-full rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+                      className="min-h-11 w-full rounded-none border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
                       required
                     >
                       <option value="">Select customer...</option>
@@ -460,7 +460,7 @@ export function QuickSaleWorkspace({
               ) : null}
 
               {paymentMode === "UPI" ? (
-                <div className="rounded-xl border border-border-warm bg-sandstone/40 p-3 space-y-2">
+                <div className="rounded-none border border-border-warm bg-sandstone/40 p-3 space-y-2">
                   <label className="flex items-start gap-2.5 text-sm font-medium text-foreground cursor-pointer">
                     <input
                       type="checkbox"
@@ -478,7 +478,7 @@ export function QuickSaleWorkspace({
                 </div>
               ) : null}
 
-              <div className="flex items-baseline justify-between rounded-xl border border-border-strong bg-sandstone/45 px-4 py-3.5">
+              <div className="flex items-baseline justify-between rounded-none border border-border-strong bg-sandstone/45 px-4 py-3.5">
                 <span className="text-sm font-semibold text-ink-secondary">
                   {dict.quickSale.totalLabel}
                 </span>

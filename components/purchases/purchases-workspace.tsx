@@ -691,7 +691,7 @@ export function PurchasesWorkspace({
                 return (
                   <div
                     key={line.id}
-                    className="rounded-xl border border-border-warm bg-surface p-4 space-y-3"
+                    className="rounded-none border border-border-warm bg-surface p-4 space-y-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
@@ -743,7 +743,7 @@ export function PurchasesWorkspace({
                                 line.base_unit_label,
                             });
                           }}
-                          className="min-h-11 w-full rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+                          className="min-h-11 w-full rounded-none border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
                         >
                           <option value="">+ Create new product</option>
                           {products.map((p) => (

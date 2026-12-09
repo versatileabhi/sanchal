@@ -41,10 +41,10 @@ function NavIcon({ route }: { route: MerchantRouteKey }) {
     case "dashboard":
       return (
         <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className="h-4 w-4 shrink-0">
-          <rect x="2.5" y="2.5" width="5" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
-          <rect x="10.5" y="2.5" width="5" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
-          <rect x="2.5" y="10.5" width="5" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
-          <rect x="10.5" y="10.5" width="5" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
+          <rect x="2.5" y="2.5" width="5" height="5" rx="0" stroke="currentColor" strokeWidth="1.4" />
+          <rect x="10.5" y="2.5" width="5" height="5" rx="0" stroke="currentColor" strokeWidth="1.4" />
+          <rect x="2.5" y="10.5" width="5" height="5" rx="0" stroke="currentColor" strokeWidth="1.4" />
+          <rect x="10.5" y="10.5" width="5" height="5" rx="0" stroke="currentColor" strokeWidth="1.4" />
         </svg>
       );
     case "quick-sale":
@@ -70,7 +70,7 @@ function NavIcon({ route }: { route: MerchantRouteKey }) {
     case "khata":
       return (
         <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className="h-4 w-4 shrink-0">
-          <rect x="3.2" y="2.5" width="11.6" height="13" rx="2" stroke="currentColor" strokeWidth="1.4" />
+          <rect x="3.2" y="2.5" width="11.6" height="13" rx="0" stroke="currentColor" strokeWidth="1.4" />
           <path d="M6.5 6.5h5M6.5 9.5h5M6.5 12.5h3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
       );
@@ -169,28 +169,28 @@ export function MerchantShell({
   return (
     <div
       lang={language}
-      className="flex min-h-screen w-full bg-bazaar-motif text-foreground"
+      className="flex min-h-screen w-full overflow-x-hidden bg-bazaar-motif text-foreground"
     >
       {/* Persistent Command-Center Left Sidebar (Obsidian in Dark, Deep Forest-Teal in Light) */}
-      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col border-r border-sidebar-border bg-sidebar text-sidebar-ink transition-colors duration-180">
+      <aside className="hidden md:flex md:w-60 md:shrink-0 md:flex-col lg:w-64 border-r border-sidebar-border bg-sidebar text-sidebar-ink transition-colors duration-180">
         <div className="flex flex-col gap-4 px-4 pt-5 pb-4">
           <Link
             href="/dashboard"
-            className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+            className="rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
           >
             <BrandLogo variant="compact" tone="sidebar" />
           </Link>
 
-          <div className="rounded-xl border border-sidebar-border bg-sidebar-card px-3.5 py-3">
+          <div className="rounded-none border border-sidebar-border bg-sidebar-card px-3.5 py-3">
             <div className="flex items-center gap-3">
               <UserAvatar name={storeName} size="md" tone="sidebar" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 text-[11px] font-medium text-sidebar-muted">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-gf-pulse" />
+                    <span className="h-1.5 w-1.5 rounded-none bg-[#10B981] animate-gf-pulse" />
                     {dict.dashboard.activeStoreLabel}
                   </span>
-                  <span className="rounded-md border border-emerald-400/25 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#34D399]">
+                  <span className="rounded-none border border-emerald-400/25 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#34D399]">
                     {role}
                   </span>
                 </div>
@@ -227,7 +227,7 @@ export function MerchantShell({
                     href={item.href}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "group flex items-center justify-between rounded-xl border px-3 py-2.5 text-sm font-medium transition-all duration-150",
+                      "group flex items-center justify-between rounded-none border px-3 py-2.5 text-sm font-medium transition-all duration-150",
                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron",
                       isActive
                         ? "[background:var(--sidebar-active-bg)] border-[color:var(--sidebar-active-border)] text-sidebar-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
@@ -249,7 +249,7 @@ export function MerchantShell({
                     {isActive ? (
                       <span
                         aria-hidden="true"
-                        className="h-4 w-0.5 rounded-full bg-[#10B981]"
+                        className="h-4 w-0.5 rounded-none bg-[#10B981]"
                       />
                     ) : null}
                   </Link>
@@ -260,12 +260,12 @@ export function MerchantShell({
         </nav>
 
         <div className="p-4">
-          <div className="rounded-xl border border-sidebar-border bg-sidebar-card p-3 text-xs">
+          <div className="rounded-none border border-sidebar-border bg-sidebar-card p-3 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="font-[family-name:var(--font-display)] font-semibold text-sidebar-ink">
                 {dict.insights.saathiTitle}
               </span>
-              <span className="rounded-md border border-sidebar-border bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-sidebar-secondary">
+              <span className="rounded-none border border-sidebar-border bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-sidebar-secondary">
                 Read-Only
               </span>
             </div>
@@ -284,7 +284,7 @@ export function MerchantShell({
             <div className="flex items-center gap-2.5 min-w-0">
               <Link
                 href="/dashboard"
-                className="lg:hidden rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+                className="md:hidden rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
               >
                 <BrandLogo variant="mark" />
               </Link>
@@ -317,7 +317,7 @@ export function MerchantShell({
 
             {/* Right Utility Controls */}
             <div className="flex flex-wrap items-center gap-2">
-              <div className="lg:hidden">
+              <div className="md:hidden">
                 <CommandSearch routes={allRoutes} compact />
               </div>
               <ThemeToggle />
@@ -338,37 +338,43 @@ export function MerchantShell({
             </div>
           </div>
 
-          {/* Mobile/Tablet Compact Navigation Strip */}
-          <nav
-            aria-label="Merchant navigation"
-            className="flex lg:hidden items-center gap-1 overflow-x-auto border-t border-border-warm px-4 py-1.5 sm:px-6"
-          >
-            {allRoutes.map((item) => {
-              const isActive = item.key === activeRoute;
-              return (
-                <Link
-                  key={item.key}
-                  href={item.href}
-                  aria-current={isActive ? "page" : undefined}
-                  className={cn(
-                    "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
-                    isActive
-                      ? "border-border-strong bg-surface text-foreground shadow-xs"
-                      : "border-transparent text-ink-secondary hover:bg-sandstone hover:text-foreground",
-                  )}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-
           <AwningDivider />
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8 animate-gf-enter">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-8 md:pb-8 animate-gf-enter">
           {children}
         </main>
+
+        <nav
+          aria-label="Merchant navigation"
+          className="mobile-bottom-tabbar rounded-full fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex md:hidden items-stretch justify-between gap-0.5 border border-border-strong bg-surface/95 px-1.5 py-1.5 shadow-[0_10px_30px_rgba(8,44,42,0.22)] backdrop-blur-md"
+        >
+          {allRoutes.map((item) => {
+            const isActive = item.key === activeRoute;
+            return (
+              <Link
+                key={item.key}
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-none px-1 text-[10px] font-semibold leading-tight transition-colors",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-saffron",
+                  isActive
+                    ? "bg-saffron-soft text-saffron-ink"
+                    : "text-ink-secondary hover:bg-sandstone hover:text-foreground",
+                )}
+              >
+                {isActive ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 h-0.5 w-5 bg-saffron"
+                  />
+                ) : null}
+                <span className="max-w-full truncate">{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
       </div>
     </div>
   );

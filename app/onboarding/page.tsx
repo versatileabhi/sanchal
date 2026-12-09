@@ -58,7 +58,7 @@ export default function OnboardingPage() {
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <Link
             href="/"
-            className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+            className="rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
           >
             <BrandLogo variant="full" showTagline />
           </Link>
@@ -73,7 +73,7 @@ export default function OnboardingPage() {
       <main className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-4 py-8 sm:px-6">
         <Suspense
           fallback={
-            <div className="h-96 w-full max-w-xl rounded-2xl border border-border-warm bg-surface/80 p-6 text-sm text-ink-muted">
+            <div className="h-96 w-full max-w-xl rounded-none border border-border-warm bg-surface/80 p-6 text-sm text-ink-muted">
               Loading store onboarding...
             </div>
           }

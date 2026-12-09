@@ -322,7 +322,7 @@ export function KhataWorkspace({
 
                 <CardContent className="space-y-4">
                   <div className="grid gap-3 sm:grid-cols-2 text-sm">
-                    <div className="rounded-xl border border-border-warm bg-sandstone/25 px-4 py-3">
+                    <div className="rounded-none border border-border-warm bg-sandstone/25 px-4 py-3">
                       <span className="text-xs text-ink-muted">
                         {dict.khata.totalCreditsLabel}
                       </span>
@@ -330,7 +330,7 @@ export function KhataWorkspace({
                         {formatINR(selectedKhata.totalCredits)}
                       </p>
                     </div>
-                    <div className="rounded-xl border border-border-warm bg-sandstone/25 px-4 py-3">
+                    <div className="rounded-none border border-border-warm bg-sandstone/25 px-4 py-3">
                       <span className="text-xs text-ink-muted">
                         {dict.khata.totalRepaymentsLabel}
                       </span>
@@ -342,7 +342,7 @@ export function KhataWorkspace({
 
                   <form
                     onSubmit={handleRecordPayment}
-                    className="rounded-xl border border-border-warm bg-surface p-4 space-y-3"
+                    className="rounded-none border border-border-warm bg-surface p-4 space-y-3"
                   >
                     <p className="font-semibold text-sm text-foreground">
                       {dict.khata.recordPaymentTitle}
@@ -378,7 +378,7 @@ export function KhataWorkspace({
                           onChange={(e) =>
                             setPayMethod(e.target.value as KhataPaymentMethod)
                           }
-                          className="min-h-11 w-full rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+                          className="min-h-11 w-full rounded-none border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
                         >
                           <option value="CASH">Cash</option>
                           <option value="UPI">UPI</option>

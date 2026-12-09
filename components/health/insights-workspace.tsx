@@ -126,9 +126,9 @@ export function InsightsWorkspace({
                     : "—"}
                 </span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-sandstone">
+              <div className="h-2 w-full overflow-hidden rounded-none bg-sandstone">
                 <div
-                  className="h-full rounded-full bg-forest transition-all duration-300"
+                  className="h-full rounded-none bg-forest transition-all duration-300"
                   style={{
                     width: `${Math.max(0, Math.min(100, report.stockReadiness.score ?? 0))}%`,
                   }}
@@ -147,9 +147,9 @@ export function InsightsWorkspace({
                     : "—"}
                 </span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-sandstone">
+              <div className="h-2 w-full overflow-hidden rounded-none bg-sandstone">
                 <div
-                  className="h-full rounded-full bg-saffron transition-all duration-300"
+                  className="h-full rounded-none bg-saffron transition-all duration-300"
                   style={{
                     width: `${Math.max(0, Math.min(100, report.expiryExposure.score ?? 0))}%`,
                   }}
@@ -204,7 +204,7 @@ export function InsightsWorkspace({
                       : "Configure reorder_level on products in Inventory or Invoice Review."}
                   </p>
                 ) : (
-                  <div className="divide-y divide-border-warm/70 rounded-xl border border-border-warm">
+                  <div className="divide-y divide-border-warm/70 rounded-none border border-border-warm">
                     {report.stockReadiness.lowStockItems.map((item) => (
                       <div
                         key={item.productId}
@@ -262,7 +262,7 @@ export function InsightsWorkspace({
                       : "No active batches carry an expiry date yet."}
                   </p>
                 ) : (
-                  <div className="divide-y divide-border-warm/70 rounded-xl border border-border-warm">
+                  <div className="divide-y divide-border-warm/70 rounded-none border border-border-warm">
                     {report.expiryExposure.nearExpiryBatches.map((batch) => (
                       <div
                         key={batch.batchId}

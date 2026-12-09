@@ -75,7 +75,7 @@ export function ThemeToggle({
       aria-pressed={!isDark}
       title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
       className={cn(
-        "inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-all duration-150",
+        "inline-flex min-h-9 items-center gap-1.5 rounded-none border px-2.5 py-1.5 text-xs font-semibold transition-all duration-150",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron",
         variant === "sidebar"
           ? "border-sidebar-border bg-sidebar-card text-sidebar-secondary hover:text-sidebar-ink"

@@ -55,7 +55,7 @@ export function CommandSearch({
         type="button"
         onClick={() => setOpen(true)}
         className={cn(
-          "flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron",
+          "flex items-center justify-between gap-2 rounded-none border px-3 py-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron",
           variant === "sidebar"
             ? "border-sidebar-border bg-sidebar-card text-sidebar-secondary hover:border-white/25 hover:text-sidebar-ink"
             : "border-border-warm bg-surface text-ink-secondary hover:border-border-strong hover:text-foreground",
@@ -88,7 +88,7 @@ export function CommandSearch({
         </span>
         <kbd
           className={cn(
-            "rounded border px-1.5 py-0.5 font-mono text-[10px]",
+            "rounded-none border px-1.5 py-0.5 font-mono text-[10px]",
             variant === "sidebar"
               ? "border-sidebar-border bg-white/[0.06] text-sidebar-muted"
               : "border-border-warm bg-sandstone text-ink-muted",
@@ -107,7 +107,7 @@ export function CommandSearch({
           onClick={() => setOpen(false)}
         >
           <div
-            className="w-full max-w-md overflow-hidden rounded-2xl border border-border-strong bg-surface shadow-2xl animate-gf-enter"
+            className="w-full max-w-md overflow-hidden rounded-none border border-border-strong bg-surface shadow-2xl animate-gf-enter"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-2 border-b border-border-warm px-4 py-3">
@@ -142,7 +142,7 @@ export function CommandSearch({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-md border border-border-warm px-1.5 py-0.5 text-[11px] text-ink-muted hover:text-foreground"
+                className="rounded-none border border-border-warm px-1.5 py-0.5 text-[11px] text-ink-muted hover:text-foreground"
               >
                 ESC
               </button>
@@ -162,7 +162,7 @@ export function CommandSearch({
                       setQuery("");
                       router.push(item.href);
                     }}
-                    className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-white/[0.06]"
+                    className="flex w-full items-center justify-between rounded-none px-3 py-2.5 text-left text-sm transition-colors hover:bg-white/[0.06]"
                   >
                     <div>
                       <p className="font-semibold text-foreground">
@@ -170,7 +170,7 @@ export function CommandSearch({
                       </p>
                       <p className="text-xs text-ink-muted">{item.hint}</p>
                     </div>
-                    <span className="rounded-md border border-border-warm bg-white/[0.03] px-2 py-0.5 text-[11px] text-ink-secondary">
+                    <span className="rounded-none border border-border-warm bg-white/[0.03] px-2 py-0.5 text-[11px] text-ink-secondary">
                       {item.group}
                     </span>
                   </button>

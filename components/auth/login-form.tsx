@@ -246,7 +246,7 @@ export function LoginForm({
             setInfoMessage(null);
             setMode((prev) => (prev === "signin" ? "signup" : "signin"));
           }}
-          className="text-sm font-semibold text-forest underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron rounded"
+          className="text-sm font-semibold text-forest underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron rounded-none"
         >
           {mode === "signin"
             ? dict.auth.switchToSignUp

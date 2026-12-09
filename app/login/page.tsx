@@ -45,7 +45,7 @@ export default function LoginPage({
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-border-warm bg-surface">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
-          <Link href="/" className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron">
+          <Link href="/" className="rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron">
             <BrandLogo variant="full" showTagline />
           </Link>
           <ThemeToggle />
@@ -56,7 +56,7 @@ export default function LoginPage({
       <main className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-4 py-8 sm:px-6">
         <Suspense
           fallback={
-            <div className="h-96 w-full max-w-md rounded-2xl border border-border-warm bg-surface/80 p-6 text-sm text-ink-muted">
+            <div className="h-96 w-full max-w-md rounded-none border border-border-warm bg-surface/80 p-6 text-sm text-ink-muted">
               Loading sign-in form...
             </div>
           }

@@ -300,7 +300,7 @@ export function InventoryWorkspace({
                 aria-label="Filter by category"
                 value={selectedCategoryId}
                 onChange={(event) => setSelectedCategoryId(event.target.value)}
-                className="min-h-11 rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+                className="min-h-11 rounded-none border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
               >
                 <option value="">{dict.inventory.allCategories}</option>
                 {categories.map((cat) => (
@@ -350,7 +350,7 @@ export function InventoryWorkspace({
                           </CardDescription>
                         </div>
 
-                        <div className="rounded-xl border border-forest/25 bg-forest-soft px-3 py-1.5 text-right">
+                        <div className="rounded-none border border-forest/25 bg-forest-soft px-3 py-1.5 text-right">
                           <span className="block text-[11px] font-medium text-forest">
                             {dict.inventory.availableLabel}
                           </span>
@@ -383,7 +383,7 @@ export function InventoryWorkspace({
                           {product.batches.map((batch) => (
                             <div
                               key={batch.id}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-warm bg-sandstone/40 px-3 py-2"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-none border border-border-warm bg-sandstone/40 px-3 py-2"
                             >
                               <div className="flex flex-wrap items-center gap-2">
                                 <Badge
@@ -483,7 +483,7 @@ export function InventoryWorkspace({
                         id="prod-unit"
                         value={prodBaseUnit}
                         onChange={(e) => setProdBaseUnit(e.target.value)}
-                        className="min-h-11 w-full rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+                        className="min-h-11 w-full rounded-none border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
                       >
                         {SUGGESTED_BASE_UNITS.map((unit) => (
                           <option key={unit} value={unit}>
@@ -607,7 +607,7 @@ export function InventoryWorkspace({
                       setAdjProductId(e.target.value);
                       setAdjBatchId("");
                     }}
-                    className="min-h-11 w-full rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+                    className="min-h-11 w-full rounded-none border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
                     required
                   >
                     <option value="" disabled>
@@ -628,7 +628,7 @@ export function InventoryWorkspace({
                       id="adj-batch"
                       value={adjBatchId}
                       onChange={(e) => setAdjBatchId(e.target.value)}
-                      className="min-h-11 w-full rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+                      className="min-h-11 w-full rounded-none border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
                     >
                       <option value="">DEFAULT_MANUAL (auto)</option>
                       {selectedAdjProduct.batches.map((b) => (
@@ -658,7 +658,7 @@ export function InventoryWorkspace({
                           e.target.value as AdjustmentReasonCategory,
                         )
                       }
-                      className="min-h-11 w-full rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+                      className="min-h-11 w-full rounded-none border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
                     >
                       {ADJUSTMENT_REASON_CATEGORIES.map((reason) => (
                         <option key={reason} value={reason}>

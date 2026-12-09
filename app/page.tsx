@@ -68,11 +68,11 @@ async function HomeContent() {
       </header>
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
-        <section className="rounded-2xl border border-border-warm bg-surface p-6 sm:p-8 shadow-[var(--card-shadow)] animate-gf-enter">
+        <section className="rounded-none border border-border-warm bg-surface p-6 sm:p-8 shadow-[var(--card-shadow)] animate-gf-enter">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl space-y-2.5">
               <p className="inline-flex items-center gap-2 text-xs font-semibold text-forest">
-                <span className="h-1.5 w-1.5 rounded-full bg-forest animate-gf-pulse" />
+                <span className="h-1.5 w-1.5 rounded-none bg-forest animate-gf-pulse" />
                 {dict.brandTagline}
               </p>
               <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -86,21 +86,21 @@ async function HomeContent() {
               {!isSignedIn ? (
                 <Link
                   href="/login"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-saffron px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all duration-150 hover:bg-saffron-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+                  className="inline-flex min-h-11 items-center justify-center rounded-none bg-saffron px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all duration-150 hover:bg-saffron-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
                 >
                   {dict.home.openLoginCta}
                 </Link>
               ) : activeStoreName ? (
                 <Link
                   href="/dashboard"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-saffron px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all duration-150 hover:bg-saffron-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+                  className="inline-flex min-h-11 items-center justify-center rounded-none bg-saffron px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all duration-150 hover:bg-saffron-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
                 >
                   {dict.home.openDashboardCta}
                 </Link>
               ) : (
                 <Link
                   href="/onboarding"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-saffron px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all duration-150 hover:bg-saffron-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+                  className="inline-flex min-h-11 items-center justify-center rounded-none bg-saffron px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all duration-150 hover:bg-saffron-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
                 >
                   {dict.home.openOnboardingCta}
                 </Link>
@@ -109,7 +109,7 @@ async function HomeContent() {
           </div>
 
           {activeStoreName ? (
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-forest/20 bg-forest-soft/70 px-4 py-2.5 text-sm">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-none border border-forest/20 bg-forest-soft/70 px-4 py-2.5 text-sm">
               <span className="text-forest font-medium">
                 {dict.dashboard.activeStoreLabel}
               </span>

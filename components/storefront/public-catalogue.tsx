@@ -97,7 +97,7 @@ export function PublicCatalogue({ store, products }: PublicCatalogueProps) {
               aria-label="Filter by category"
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="min-h-11 rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+              className="min-h-11 rounded-none border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
             >
               <option value="">All categories</option>
               {categories.map((cat) => (
