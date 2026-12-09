@@ -36,11 +36,19 @@ export interface MerchantShellProps {
   children: ReactNode;
 }
 
-function NavIcon({ route }: { route: MerchantRouteKey }) {
+function NavIcon({
+  route,
+  size = "16",
+}: {
+  route: MerchantRouteKey;
+  size?: "16" | "21";
+}) {
+  const sizeClass = size === "21" ? "h-[21px] w-[21px]" : "h-4 w-4";
+
   switch (route) {
     case "dashboard":
       return (
-        <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className="h-4 w-4 shrink-0">
+        <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className={`${sizeClass} shrink-0`}>
           <rect x="2.5" y="2.5" width="5" height="5" rx="0" stroke="currentColor" strokeWidth="1.4" />
           <rect x="10.5" y="2.5" width="5" height="5" rx="0" stroke="currentColor" strokeWidth="1.4" />
           <rect x="2.5" y="10.5" width="5" height="5" rx="0" stroke="currentColor" strokeWidth="1.4" />
@@ -49,34 +57,34 @@ function NavIcon({ route }: { route: MerchantRouteKey }) {
       );
     case "quick-sale":
       return (
-        <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className="h-4 w-4 shrink-0">
+        <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className={`${sizeClass} shrink-0`}>
           <path d="M9.8 2.2L4.2 10h4.5l-.5 5.8 5.6-7.8H9.3l.5-5.8z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
         </svg>
       );
     case "inventory":
       return (
-        <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className="h-4 w-4 shrink-0">
+        <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className={`${sizeClass} shrink-0`}>
           <path d="M9 2.2L15 5.5v7L9 15.8 3 12.5v-7L9 2.2z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
           <path d="M3 5.5L9 8.8l6-3.3M9 8.8v7" stroke="currentColor" strokeWidth="1.4" />
         </svg>
       );
     case "purchases":
       return (
-        <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className="h-4 w-4 shrink-0">
+        <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className={`${sizeClass} shrink-0`}>
           <path d="M4 2.5h10v13l-2-1.3-1.5 1.3L9 14.2l-1.5 1.3L6 14.2 4 15.5v-13z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
           <path d="M6.5 6h5M6.5 9h5M6.5 12h3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
       );
     case "khata":
       return (
-        <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className="h-4 w-4 shrink-0">
+        <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className={`${sizeClass} shrink-0`}>
           <rect x="3.2" y="2.5" width="11.6" height="13" rx="0" stroke="currentColor" strokeWidth="1.4" />
           <path d="M6.5 6.5h5M6.5 9.5h5M6.5 12.5h3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
       );
     case "insights":
       return (
-        <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className="h-4 w-4 shrink-0">
+        <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className={`${sizeClass} shrink-0`}>
           <path d="M2.5 12.5l4-4 3 2.5 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           <path d="M12.5 5h3v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -347,7 +355,8 @@ export function MerchantShell({
 
         <nav
           aria-label="Merchant navigation"
-          className="mobile-bottom-tabbar rounded-full fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex md:hidden items-stretch justify-between gap-0.5 border border-border-strong bg-surface/95 px-1.5 py-1.5 shadow-[0_10px_30px_rgba(8,44,42,0.22)] backdrop-blur-md"
+          style={{ borderRadius: "1rem" }}
+          className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex md:hidden min-h-11 items-stretch justify-between gap-1 border border-border-strong bg-surface/95 px-2 py-1.5 shadow-[0_10px_30px_rgba(8,44,42,0.22)] backdrop-blur-md"
         >
           {allRoutes.map((item) => {
             const isActive = item.key === activeRoute;
@@ -356,21 +365,23 @@ export function MerchantShell({
                 key={item.key}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
+                aria-label={item.label}
+                title={item.label}
                 className={cn(
-                  "relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-none px-1 text-[10px] font-semibold leading-tight transition-colors",
+                  "relative flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-none px-1 transition-colors",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-saffron",
                   isActive
-                    ? "bg-saffron-soft text-saffron-ink"
+                    ? "bg-saffron-soft text-saffron-ink shadow-[inset_0_-2px_0_var(--accent-saffron)]"
                     : "text-ink-secondary hover:bg-sandstone hover:text-foreground",
                 )}
               >
                 {isActive ? (
                   <span
                     aria-hidden="true"
-                    className="absolute top-0 h-0.5 w-5 bg-saffron"
+                    className="absolute inset-x-2.5 top-0 h-0.5 rounded-none bg-saffron"
                   />
                 ) : null}
-                <span className="max-w-full truncate">{item.label}</span>
+                <NavIcon route={item.key as MerchantRouteKey} size="21" />
               </Link>
             );
           })}
