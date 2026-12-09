@@ -5,7 +5,7 @@ export const copilotQuerySchema = z.object({
   query: z
     .string()
     .trim()
-    .min(1, "Enter a question for Sanchal Saathi.")
+    .min(1, "Enter a question for Galla Saathi.")
     .max(300, "Question must be 300 characters or fewer."),
   languageHint: z.enum(SUPPORTED_LANGUAGES).optional(),
   selectedProductId: z.string().uuid("Invalid product selection.").optional(),

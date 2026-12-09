@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { QuickSaleWorkspace } from "@/components/counter-sales/quick-sale-workspace";
-import { MerchantHeader } from "@/components/layout/merchant-header";
+import { MerchantShell } from "@/components/layout/merchant-shell";
 import { Alert } from "@/components/ui";
 import { getCurrentMerchantContext } from "@/features/auth/service";
 import { listStoreCatalog } from "@/features/catalog/service";
@@ -51,24 +51,22 @@ async function QuickSaleContent() {
   ]);
 
   return (
-    <>
-      <MerchantHeader
+    <MerchantShell
+      storeId={store.id}
+      storeName={store.name}
+      storeSlug={store.slug}
+      role={role}
+      language={language}
+      activeRoute="quick-sale"
+    >
+      <QuickSaleWorkspace
         storeId={store.id}
-        storeName={store.name}
-        role={role}
         language={language}
-        activeRoute="quick-sale"
+        initialProducts={products}
+        initialSales={sales}
+        initialCustomers={customers}
       />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        <QuickSaleWorkspace
-          storeId={store.id}
-          language={language}
-          initialProducts={products}
-          initialSales={sales}
-          initialCustomers={customers}
-        />
-      </main>
-    </>
+    </MerchantShell>
   );
 }
 

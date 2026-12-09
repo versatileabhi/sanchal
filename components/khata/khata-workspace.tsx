@@ -201,15 +201,20 @@ export function KhataWorkspace({
         <div className="space-y-5 lg:col-span-5">
           <Card>
             <CardHeader>
-              <CardTitle>Store Customers ({customers.length})</CardTitle>
+              <div className="flex items-baseline justify-between gap-2">
+                <CardTitle>Store Customers</CardTitle>
+                <span className="tabular-inr text-xs font-medium text-ink-muted">
+                  {customers.length} total
+                </span>
+              </div>
             </CardHeader>
-            <CardContent className="space-y-2">
+            <CardContent className="p-0">
               {customers.length === 0 ? (
-                <p className="text-sm text-ink-muted">
+                <p className="px-5 py-4 text-sm text-ink-muted">
                   {dict.khata.emptyCustomers}
                 </p>
               ) : (
-                <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+                <div className="max-h-72 divide-y divide-border-warm/70 overflow-y-auto">
                   {customers.map((customer) => {
                     const isSelected =
                       selectedKhata?.customer.id === customer.id;
@@ -219,16 +224,17 @@ export function KhataWorkspace({
                         type="button"
                         onClick={() => void selectCustomer(customer.id)}
                         className={[
-                          "w-full flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors",
+                          "w-full flex items-center justify-between border-l-4 px-5 py-3 text-left text-sm transition-colors",
+                          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-saffron",
                           isSelected
-                            ? "border-saffron bg-saffron-soft/70 font-semibold"
-                            : "border-border-warm bg-sandstone/30 hover:bg-sandstone/60",
+                            ? "border-l-saffron bg-saffron-soft/50 font-semibold"
+                            : "border-l-transparent bg-surface hover:bg-sandstone/25",
                         ].join(" ")}
                       >
                         <span className="text-foreground">
                           {customer.display_name}
                         </span>
-                        <span className="text-xs text-ink-muted">
+                        <span className="tabular-inr text-xs text-ink-muted">
                           {customer.phone || "No phone"}
                         </span>
                       </button>
@@ -240,7 +246,7 @@ export function KhataWorkspace({
           </Card>
 
           <Card>
-            <CardHeader className="bg-sandstone/40 rounded-t-2xl">
+            <CardHeader>
               <CardTitle>{dict.khata.addCustomerTitle}</CardTitle>
             </CardHeader>
             <CardContent>
@@ -295,19 +301,19 @@ export function KhataWorkspace({
           {selectedKhata ? (
             <>
               <Card className="border-border-strong">
-                <CardHeader className="bg-sandstone/40 rounded-t-2xl">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardHeader>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <CardTitle>{selectedKhata.customer.display_name}</CardTitle>
-                      <CardDescription>
+                      <CardDescription className="tabular-inr">
                         {selectedKhata.customer.phone || "No phone recorded"}
                       </CardDescription>
                     </div>
                     <div className="text-right">
-                      <span className="block text-xs text-ink-muted">
+                      <span className="block text-xs font-medium text-ink-muted">
                         {dict.khata.balanceDueLabel}
                       </span>
-                      <span className="tabular-inr font-[family-name:var(--font-display)] text-2xl font-bold text-saffron-hover">
+                      <span className="tabular-inr font-[family-name:var(--font-display)] text-3xl font-bold text-saffron-hover">
                         {formatINR(selectedKhata.derivedBalance)}
                       </span>
                     </div>
@@ -316,19 +322,19 @@ export function KhataWorkspace({
 
                 <CardContent className="space-y-4">
                   <div className="grid gap-3 sm:grid-cols-2 text-sm">
-                    <div className="rounded-xl border border-border-warm bg-sandstone/30 p-3">
+                    <div className="rounded-xl border border-border-warm bg-sandstone/25 px-4 py-3">
                       <span className="text-xs text-ink-muted">
                         {dict.khata.totalCreditsLabel}
                       </span>
-                      <p className="tabular-inr font-bold text-foreground">
+                      <p className="tabular-inr mt-0.5 text-lg font-bold text-foreground">
                         {formatINR(selectedKhata.totalCredits)}
                       </p>
                     </div>
-                    <div className="rounded-xl border border-border-warm bg-sandstone/30 p-3">
+                    <div className="rounded-xl border border-border-warm bg-sandstone/25 px-4 py-3">
                       <span className="text-xs text-ink-muted">
                         {dict.khata.totalRepaymentsLabel}
                       </span>
-                      <p className="tabular-inr font-bold text-forest">
+                      <p className="tabular-inr mt-0.5 text-lg font-bold text-forest">
                         {formatINR(selectedKhata.totalRepayments)}
                       </p>
                     </div>
@@ -372,7 +378,7 @@ export function KhataWorkspace({
                           onChange={(e) =>
                             setPayMethod(e.target.value as KhataPaymentMethod)
                           }
-                          className="min-h-11 w-full rounded-xl border border-border-strong bg-surface px-3 text-sm"
+                          className="min-h-11 w-full rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
                         >
                           <option value="CASH">Cash</option>
                           <option value="UPI">UPI</option>
@@ -410,19 +416,24 @@ export function KhataWorkspace({
 
               <Card>
                 <CardHeader>
-                  <CardTitle>{dict.khata.historyTitle}</CardTitle>
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle>{dict.khata.historyTitle}</CardTitle>
+                    <span className="tabular-inr text-xs font-medium text-ink-muted">
+                      {selectedKhata.entries.length} entries
+                    </span>
+                  </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-0">
                   {selectedKhata.entries.length === 0 ? (
-                    <p className="text-sm text-ink-muted">
+                    <p className="px-5 py-4 text-sm text-ink-muted">
                       {dict.khata.emptyEntries}
                     </p>
                   ) : (
-                    <div className="space-y-2">
+                    <div className="divide-y divide-border-warm/70">
                       {selectedKhata.entries.map((entry) => (
                         <div
                           key={entry.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-warm bg-sandstone/30 px-3.5 py-2.5 text-sm"
+                          className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm transition-colors hover:bg-sandstone/20"
                         >
                           <div>
                             <div className="flex items-center gap-2">
@@ -441,7 +452,7 @@ export function KhataWorkspace({
                                 </Badge>
                               ) : null}
                             </div>
-                            <p className="text-xs text-ink-secondary mt-0.5">
+                            <p className="text-xs text-ink-secondary mt-1">
                               {entry.note ?? "—"}
                             </p>
                           </div>
@@ -449,14 +460,14 @@ export function KhataWorkspace({
                             <span
                               className={
                                 entry.entry_type === "CREDIT_GIVEN"
-                                  ? "tabular-inr font-bold text-saffron-hover"
-                                  : "tabular-inr font-bold text-forest"
+                                  ? "tabular-inr font-[family-name:var(--font-display)] text-base font-bold text-saffron-hover"
+                                  : "tabular-inr font-[family-name:var(--font-display)] text-base font-bold text-forest"
                               }
                             >
                               {entry.entry_type === "CREDIT_GIVEN" ? "+" : "-"}
                               {formatINR(entry.amount)}
                             </span>
-                            <p className="text-[11px] text-ink-muted">
+                            <p className="tabular-inr text-[11px] text-ink-muted">
                               {new Date(entry.created_at).toLocaleString(
                                 "en-IN",
                                 { timeZone: "Asia/Kolkata" },

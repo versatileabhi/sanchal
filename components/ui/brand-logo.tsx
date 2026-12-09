@@ -1,108 +1,107 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
 
 export interface BrandLogoProps {
   /** Layout mode for header, compact mobile bar, or icon-only surfaces. */
   variant?: "full" | "compact" | "mark";
-  /** Brand wordmark override (useful because Sanchal is provisional pending IP review). */
+  /** Brand wordmark override for accessibility alt text. */
   brandName?: string;
-  /** Optional subtitle/campaign line below the wordmark in full mode. */
+  /** Optional subtitle/campaign line below the lockup in full mode. */
   tagline?: string;
-  /** Show tagline below wordmark when variant is "full". */
+  /** Show tagline below lockup when variant is "full". */
   showTagline?: boolean;
-  /** Drop in a custom SVG/Image component later without refactoring callers. */
+  /** Drop in custom artwork later without refactoring callers. */
   logoSlot?: ReactNode;
+  /** Render the light-on-dark lockup when placed inside the deep-teal/obsidian sidebar rail. */
+  tone?: "auto" | "sidebar";
   className?: string;
 }
 
-function DefaultStorefrontMark({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 40 40"
-      fill="none"
-      aria-hidden="true"
-      className={cn("h-9 w-9 shrink-0", className)}
-    >
-      {/* Warm sandstone badge frame */}
-      <rect
-        x="1.5"
-        y="1.5"
-        width="37"
-        height="37"
-        rx="10"
-        fill="#FDEBE1"
-        stroke="#D95D24"
-        strokeWidth="1.5"
-      />
-      {/* Kirana shop awning canopy line-art */}
-      <path
-        d="M8 14.5L10.5 9.5H29.5L32 14.5"
-        stroke="#1B4D3E"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M8 14.5C8 16.4 9.5 17.8 11.4 17.8C13.3 17.8 14.8 16.4 14.8 14.5C14.8 16.4 16.3 17.8 18.2 17.8C20.1 17.8 21.6 16.4 21.6 14.5C21.6 16.4 23.1 17.8 25 17.8C26.9 17.8 28.4 16.4 28.4 14.5C28.4 16.4 29.9 17.8 32 17.8"
-        stroke="#D95D24"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      {/* Shop counter & ledger arch */}
-      <path
-        d="M10.5 18.2V29.5H29.5V18.2"
-        stroke="#1B4D3E"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M15.5 29.5V23.5C15.5 22.1 16.6 21 18 21H22C23.4 21 24.5 22.1 24.5 23.5V29.5"
-        stroke="#D95D24"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 /**
- * Pluggable brand mark + wordmark placeholder.
- * Pass `logoSlot` to swap the artwork when the final brand identity is approved.
+ * Theme-aware GallaFlow brand lockup (`GallaFlow` + `गल्लाफ्लो`).
+ * Renders the light-surface lockup in Light mode, the dark-surface lockup in Dark mode
+ * (and inside the deep-teal/obsidian sidebar), switching cleanly via CSS `data-theme`.
  */
 export function BrandLogo({
   variant = "full",
-  brandName = "Sanchal",
+  brandName = "GallaFlow",
   tagline = "Intelligence for Every Local Business",
   showTagline = false,
   logoSlot,
+  tone = "auto",
   className,
 }: BrandLogoProps) {
-  const mark = logoSlot ?? <DefaultStorefrontMark />;
+  const altText = `${brandName} — गल्लाफ्लो`;
+
+  if (logoSlot) {
+    return (
+      <div className={cn("inline-flex items-center gap-3", className)}>
+        {logoSlot}
+      </div>
+    );
+  }
 
   if (variant === "mark") {
     return (
-      <span className={cn("inline-flex items-center", className)} aria-label={brandName}>
-        {mark}
+      <span className={cn("inline-flex items-center", className)}>
+        <Image
+          src="/brand/gallaflow-mark.png"
+          alt={altText}
+          width={164}
+          height={136}
+          priority
+          className="h-8 w-auto object-contain"
+        />
       </span>
     );
   }
 
+  const sizeClass =
+    variant === "full" ? "h-10 w-auto sm:h-11" : "h-8 w-auto sm:h-9";
+
   return (
-    <div className={cn("inline-flex items-center gap-3", className)}>
-      {mark}
-      <div className="flex flex-col leading-tight">
-        <div className="flex items-baseline gap-2">
-          <span className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight text-foreground">
-            {brandName}
-          </span>
-          <span className="text-xs font-medium text-forest">संचाल</span>
-        </div>
-        {variant === "full" && showTagline ? (
-          <span className="text-xs text-ink-secondary">{tagline}</span>
-        ) : null}
-      </div>
+    <div className={cn("inline-flex flex-col items-start gap-1", className)}>
+      {tone === "sidebar" ? (
+        <Image
+          src="/brand/gallaflow-logo-dark.png"
+          alt={altText}
+          width={766}
+          height={163}
+          priority
+          className={cn(sizeClass, "object-contain")}
+        />
+      ) : (
+        <>
+          <Image
+            src="/brand/gallaflow-logo-light.png"
+            alt={altText}
+            width={765}
+            height={162}
+            priority
+            className={cn("brand-logo-light object-contain", sizeClass)}
+          />
+          <Image
+            src="/brand/gallaflow-logo-dark.png"
+            alt={altText}
+            width={766}
+            height={163}
+            priority
+            className={cn("brand-logo-dark object-contain", sizeClass)}
+          />
+        </>
+      )}
+
+      {variant === "full" && showTagline ? (
+        <span
+          className={cn(
+            "text-xs",
+            tone === "sidebar" ? "text-sidebar-secondary" : "text-ink-secondary",
+          )}
+        >
+          {tagline}
+        </span>
+      ) : null}
     </div>
   );
 }

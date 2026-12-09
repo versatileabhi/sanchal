@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { MerchantHeader } from "@/components/layout/merchant-header";
+import { MerchantShell } from "@/components/layout/merchant-shell";
 import { PurchasesWorkspace } from "@/components/purchases/purchases-workspace";
 import { Alert } from "@/components/ui";
 import { getCurrentMerchantContext } from "@/features/auth/service";
@@ -60,25 +60,23 @@ async function PurchasesContent() {
   const isFirstInvoiceStore = products.length === 0 && invoices.length === 0;
 
   return (
-    <>
-      <MerchantHeader
+    <MerchantShell
+      storeId={store.id}
+      storeName={store.name}
+      storeSlug={store.slug}
+      role={role}
+      language={language}
+      activeRoute="purchases"
+    >
+      <PurchasesWorkspace
         storeId={store.id}
-        storeName={store.name}
-        role={role}
         language={language}
-        activeRoute="purchases"
+        isFirstInvoiceStore={isFirstInvoiceStore}
+        initialInvoices={invoices}
+        initialProducts={products}
+        initialSelectedInvoice={initialSelectedInvoice}
       />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        <PurchasesWorkspace
-          storeId={store.id}
-          language={language}
-          isFirstInvoiceStore={isFirstInvoiceStore}
-          initialInvoices={invoices}
-          initialProducts={products}
-          initialSelectedInvoice={initialSelectedInvoice}
-        />
-      </main>
-    </>
+    </MerchantShell>
   );
 }
 

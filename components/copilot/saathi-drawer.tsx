@@ -66,14 +66,14 @@ export function SaathiDrawer({
 
       if (!res.ok || !json.ok || !json.data) {
         setErrorMessage(
-          json.error?.message ?? "Unable to reach Sanchal Saathi.",
+          json.error?.message ?? "Unable to reach Galla Saathi.",
         );
         return;
       }
 
       setResult(json.data);
     } catch {
-      setErrorMessage("Network error while querying Sanchal Saathi.");
+      setErrorMessage("Network error while querying Galla Saathi.");
     } finally {
       setIsLoading(false);
     }
@@ -89,7 +89,7 @@ export function SaathiDrawer({
   }
 
   const panelContent = (
-    <div className="space-y-4">
+    <div lang={language} className="space-y-4">
       <div className="flex flex-wrap gap-1.5">
         {dict.insights.saathiSamplePrompts.map((sample) => (
           <button
@@ -100,7 +100,7 @@ export function SaathiDrawer({
               setQuery(sample);
               void submitQuery(sample);
             }}
-            className="min-h-9 rounded-full border border-border-warm bg-sandstone/70 px-3 py-1 text-xs font-medium text-foreground hover:bg-saffron-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+            className="min-h-9 rounded-full border border-border-warm bg-sandstone/70 px-3 py-1 text-xs font-medium text-ink-secondary transition-colors hover:border-border-strong hover:bg-sandstone-deep hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
           >
             {sample}
           </button>
@@ -127,7 +127,10 @@ export function SaathiDrawer({
       {errorMessage ? <Alert variant="danger">{errorMessage}</Alert> : null}
 
       {result ? (
-        <div className="rounded-xl border border-border-strong bg-sandstone/35 p-4 space-y-3 text-sm">
+        <div
+          lang={result.detectedLanguage}
+          className="rounded-xl border border-border-strong bg-sandstone/60 p-4 space-y-3 text-sm animate-gf-enter"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge
@@ -172,7 +175,7 @@ export function SaathiDrawer({
             </div>
           ) : null}
 
-          <p className="text-[11px] text-ink-muted">
+          <p className="tabular-inr text-[11px] text-ink-muted">
             Timestamp:{" "}
             {new Date(result.dataTimestampIso).toLocaleString("en-IN", {
               timeZone: "Asia/Kolkata",
@@ -186,10 +189,10 @@ export function SaathiDrawer({
   if (mode === "inline") {
     return (
       <Card className="border-border-strong">
-        <CardHeader className="bg-sandstone/40 rounded-t-2xl">
+        <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>{dict.insights.saathiTitle}</CardTitle>
-            <Badge variant="forest">Read-Only MVP</Badge>
+            <Badge variant="forest">Read-Only</Badge>
           </div>
           <CardDescription>{dict.insights.saathiSubtitle}</CardDescription>
         </CardHeader>

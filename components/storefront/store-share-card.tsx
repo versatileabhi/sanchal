@@ -46,7 +46,7 @@ export function StoreShareCard({
     void QRCode.toDataURL(publicUrl, {
       width: 148,
       margin: 1,
-      color: { dark: "#1B4D3E", light: "#FFFDF9" },
+      color: { dark: "#0B0D12", light: "#F4F6FB" },
     }).then((url) => {
       if (active) setQrDataUrl(url);
     });
@@ -94,22 +94,22 @@ export function StoreShareCard({
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="flex flex-wrap items-center gap-4">
+      <CardContent className="flex flex-wrap items-center gap-5">
         {qrDataUrl ? (
           <Image
             src={qrDataUrl}
             alt={`QR code for ${publicPath}`}
-            width={132}
-            height={132}
+            width={124}
+            height={124}
             unoptimized
-            className="rounded-xl border border-border-warm bg-surface p-1.5"
+            className="rounded-xl border border-border-warm bg-[#F4F6FB] p-2"
           />
         ) : (
-          <div className="h-[132px] w-[132px] rounded-xl border border-border-warm bg-sandstone/40" />
+          <div className="h-[124px] w-[124px] rounded-xl border border-border-warm bg-sandstone/30" />
         )}
 
-        <div className="flex-1 min-w-[200px] space-y-2 text-xs">
-          <p className="font-mono break-all rounded-lg border border-border-warm bg-sandstone/40 px-2.5 py-2 text-foreground">
+        <div className="flex-1 min-w-[220px] space-y-2.5 text-xs">
+          <p className="font-mono break-all rounded-lg border border-border-warm bg-sandstone/25 px-3 py-2 text-foreground">
             {publicUrl}
           </p>
           <div className="flex flex-wrap gap-2">

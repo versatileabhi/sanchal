@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignOutButton } from "@/components/merchant/sign-out-button";
 import { OnboardingForm } from "@/components/stores/onboarding-form";
-import { Alert, AwningDivider, BrandLogo } from "@/components/ui";
+import { Alert, AwningDivider, BrandLogo, ThemeToggle } from "@/components/ui";
 import { getCurrentMerchantContext } from "@/features/auth/service";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { getRequestLanguage } from "@/lib/i18n/server";
@@ -62,7 +62,10 @@ export default function OnboardingPage() {
           >
             <BrandLogo variant="full" showTagline />
           </Link>
-          <SignOutButton label="Sign Out" />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <SignOutButton label="Sign Out" />
+          </div>
         </div>
         <AwningDivider />
       </header>

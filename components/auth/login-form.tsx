@@ -141,11 +141,11 @@ export function LoginForm({
   }
 
   return (
-    <Card className="w-full max-w-md border-border-strong bg-surface shadow-sm">
-      <CardHeader className="bg-sandstone/40 rounded-t-2xl">
+    <Card className="w-full max-w-md border-border-strong bg-surface animate-gf-enter">
+      <CardHeader>
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-forest">
+            <span className="text-xs font-semibold text-forest">
               {dict.languageLabel}
             </span>
             <LanguageSwitcher

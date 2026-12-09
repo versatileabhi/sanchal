@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { listStoreCatalog } from "@/features/catalog/service";
+import type { ProductAliasRecord } from "@/features/catalog/types";
 import {
   extractInvoiceWithProvider,
   normalizeAndValidateOcrOutput,
@@ -295,6 +295,59 @@ export async function enqueueInvoiceOcr(
   };
 }
 
+interface OcrCatalogProductRow {
+  id: string;
+  name: string;
+  normalized_name: string;
+  base_unit_label: string;
+  default_purchase_unit_label: string | null;
+  default_units_per_purchase_unit: number | null;
+}
+
+async function loadCatalogForOcrMatching(
+  supabase: SupabaseClient,
+  storeId: string,
+) {
+  const [productsRes, aliasesRes] = await Promise.all([
+    supabase
+      .from("products")
+      .select(
+        "id, name, normalized_name, base_unit_label, default_purchase_unit_label, default_units_per_purchase_unit",
+      )
+      .eq("store_id", storeId)
+      .eq("is_active", true)
+      .order("name", { ascending: true })
+      .returns<OcrCatalogProductRow[]>(),
+    supabase
+      .from("product_aliases")
+      .select(
+        "id, store_id, product_id, alias_text, normalised_alias, language, source",
+      )
+      .eq("store_id", storeId)
+      .returns<ProductAliasRecord[]>(),
+  ]);
+
+  if (productsRes.error || aliasesRes.error) {
+    throw new OcrProviderError(
+      "CATALOG_READ_FAILED",
+      "Unable to load store catalogue for invoice matching.",
+      500,
+    );
+  }
+
+  const aliasesByProduct = new Map<string, ProductAliasRecord[]>();
+  for (const alias of aliasesRes.data ?? []) {
+    const existing = aliasesByProduct.get(alias.product_id) ?? [];
+    existing.push(alias);
+    aliasesByProduct.set(alias.product_id, existing);
+  }
+
+  return (productsRes.data ?? []).map((product) => ({
+    ...product,
+    aliases: aliasesByProduct.get(product.id) ?? [],
+  }));
+}
+
 /**
  * Bounded Round 1 OCR processor invoked explicitly after `202 Accepted` dispatch.
  * Claims the job under lease, reads private storage via user-scoped client, calls
@@ -317,6 +370,7 @@ export async function processBoundedOcrJob(
       p_lease_seconds: 55,
     },
   );
+  const startedAt = Date.now();
 
   if (claimError || !claimData) {
     const msg = claimError?.message ?? "";
@@ -367,9 +421,12 @@ export async function processBoundedOcrJob(
   }
 
   try {
-    const downloadRes = await supabase.storage
-      .from("invoices")
-      .download(claim.invoice.storage_path);
+    const [downloadRes, catalogProducts] = await Promise.all([
+      supabase.storage
+        .from("invoices")
+        .download(claim.invoice.storage_path),
+      loadCatalogForOcrMatching(supabase, storeId),
+    ]);
 
     if (downloadRes.error || !downloadRes.data) {
       throw new OcrProviderError(
@@ -380,15 +437,18 @@ export async function processBoundedOcrJob(
     }
 
     const bytes = new Uint8Array(await downloadRes.data.arrayBuffer());
-    const catalog = await listStoreCatalog(supabase, storeId);
+    const timeoutMs = Math.max(
+      10_000,
+      Math.min(38_000, 48_000 - (Date.now() - startedAt)),
+    );
 
     const rawJson = await extractInvoiceWithProvider({
       bytes,
       mimeType: claim.invoice.original_mime_type,
-      timeoutMs: 45_000,
+      timeoutMs,
     });
 
-    const normalized = normalizeAndValidateOcrOutput(rawJson, catalog.products);
+    const normalized = normalizeAndValidateOcrOutput(rawJson, catalogProducts);
 
     const { data: completeData, error: completeError } = await supabase.rpc(
       "complete_ocr_job_success",
@@ -427,6 +487,22 @@ export async function processBoundedOcrJob(
         ? error.message
         : "Invoice OCR processing failed.";
     const statusCode = error instanceof OcrProviderError ? error.statusCode : 500;
+    const diagnostics =
+      error instanceof OcrProviderError ? error.diagnostics : undefined;
+
+    // Safe server-side diagnostics only: never log AI_API_KEY or raw invoice bytes.
+    console.error("[OCR_JOB_FAILED]", {
+      storeId,
+      jobId,
+      invoiceId: claim.invoice.id,
+      errorCode,
+      httpStatus: diagnostics?.upstreamStatus ?? statusCode,
+      provider: diagnostics?.provider ?? null,
+      model: diagnostics?.model ?? null,
+      responseErrorMessage:
+        diagnostics?.upstreamErrorMessage ??
+        (error instanceof Error ? error.message : "Unknown OCR error"),
+    });
 
     await supabase.rpc("fail_ocr_job", {
       p_store_id: storeId,

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { MerchantHeader } from "@/components/layout/merchant-header";
+import { SalesTelemetryChart } from "@/components/dashboard/sales-telemetry-chart";
+import { MerchantShell } from "@/components/layout/merchant-shell";
 import { StoreShareCard } from "@/components/storefront/store-share-card";
 import {
   Alert,
@@ -15,7 +16,11 @@ import {
   CardTitle,
 } from "@/components/ui";
 import { getCurrentMerchantContext } from "@/features/auth/service";
-import { getTodayRecordedSalesSummary } from "@/features/counter-sales/service";
+import {
+  getTodayRecordedSalesSummary,
+  listCounterSales,
+} from "@/features/counter-sales/service";
+import { getStoreHealthReport } from "@/features/health/service";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { getRequestLanguage } from "@/lib/i18n/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/config";
@@ -54,7 +59,12 @@ async function DashboardContent() {
   const dict = getDictionary(language);
   const { store, role } = context.activeStore;
 
-  const salesSummary = await getTodayRecordedSalesSummary(supabase, store.id);
+  const [salesSummary, recentSales, healthReport] = await Promise.all([
+    getTodayRecordedSalesSummary(supabase, store.id),
+    listCounterSales(supabase, store.id, { limit: 40 }),
+    getStoreHealthReport(supabase, store.id, { expiryWindowDays: 14 }),
+  ]);
+
   const lastUpdatedText = new Date(salesSummary.lastUpdatedIso).toLocaleString(
     "en-IN",
     { timeZone: "Asia/Kolkata" },
@@ -64,101 +74,155 @@ async function DashboardContent() {
   const canEditSettings = role === "OWNER" || role === "MANAGER";
 
   return (
-    <>
-      <MerchantHeader
-        storeId={store.id}
-        storeName={store.name}
-        role={role}
-        language={language}
-        activeRoute="dashboard"
-      />
-
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-strong bg-surface px-5 py-4 shadow-xs">
-          <div>
-            <h1 className="font-[family-name:var(--font-display)] text-xl font-bold text-foreground">
+    <MerchantShell
+      storeId={store.id}
+      storeName={store.name}
+      storeSlug={store.slug}
+      role={role}
+      language={language}
+      activeRoute="dashboard"
+    >
+      <div className="flex flex-col gap-6">
+        {/* Top Command Header */}
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-warm bg-surface px-6 py-5">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs text-ink-muted tabular-inr">
+              <span className="h-2 w-2 rounded-full bg-forest animate-gf-pulse" />
+              <span>
+                {dict.dashboard.lastUpdatedLabel}: {lastUpdatedText}
+              </span>
+            </div>
+            <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               {store.name}
             </h1>
             <p className="text-sm text-ink-secondary">
               {dict.dashboard.sliceNoteBody}
             </p>
           </div>
-          <Link
-            href="/quick-sale"
-            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-saffron px-5 py-3 text-base font-semibold text-white shadow-xs hover:bg-saffron-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
-          >
-            {dict.dashboard.quickSaleCta}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/purchases"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border-strong bg-surface px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-sandstone focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+            >
+              {dict.nav.purchases}
+            </Link>
+            <Link
+              href="/quick-sale"
+              className="inline-flex min-h-12 items-center justify-center rounded-xl bg-saffron px-5 py-3 text-base font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_14px_rgba(232,108,50,0.28)] transition-all duration-150 hover:bg-saffron-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+            >
+              {dict.dashboard.quickSaleCta}
+            </Link>
+          </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Card>
+        {/* 3-Card Telemetry KPI Strip */}
+        <div className="grid gap-4 md:grid-cols-12">
+          <Card className="md:col-span-5 border-border-strong">
             <CardHeader>
               <div className="flex items-center justify-between gap-2">
                 <CardTitle>{dict.dashboard.recordedSalesLabel}</CardTitle>
-                <Badge variant="saffron">
+                <Badge variant="forest" className="tabular-inr">
                   {salesSummary.saleCount} sales
                 </Badge>
               </div>
-              <CardDescription>
+              <CardDescription className="tabular-inr">
                 {dict.dashboard.recordedSalesWindowLabel}:{" "}
                 {salesSummary.dateWindowLabel}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="tabular-inr font-[family-name:var(--font-display)] text-3xl font-bold text-foreground">
+              <div className="tabular-inr font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-foreground">
                 {formatINR(salesSummary.totalAmount)}
               </div>
               {salesSummary.upiAwaitingVerificationCount > 0 ? (
-                <p className="text-xs font-medium text-amber-status">
+                <p className="rounded-lg border border-amber-status/30 bg-amber-soft px-3 py-2 text-xs font-medium text-amber-ink tabular-inr">
                   {salesSummary.upiAwaitingVerificationCount} UPI sale(s)
-                  recorded as INITIATED or MERCHANT_MARKED_RECEIVED (not
-                  provider-verified).
+                  awaiting provider verification.
                 </p>
               ) : null}
-              <p className="text-xs text-ink-secondary">
+              <p className="text-xs leading-relaxed text-ink-muted">
                 {dict.dashboard.dataCoverageNote}
               </p>
             </CardContent>
-            <CardFooter className="text-xs text-ink-muted">
-              <span>
-                {dict.dashboard.lastUpdatedLabel}: {lastUpdatedText}
-              </span>
-            </CardFooter>
           </Card>
 
-          <Card>
+          <Card className="md:col-span-4">
             <CardHeader>
-              <CardTitle>{store.name}</CardTitle>
-              <CardDescription>/{store.slug}</CardDescription>
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle>{dict.insights.overallTitle}</CardTitle>
+                <Badge
+                  variant={
+                    healthReport.status === "COMPLETE"
+                      ? "forest"
+                      : healthReport.status === "PROVISIONAL"
+                        ? "amber"
+                        : "neutral"
+                  }
+                >
+                  {healthReport.status}
+                </Badge>
+              </div>
+              <CardDescription className="tabular-inr">
+                {healthReport.stockReadiness.lowStockItems.length} low-stock ·{" "}
+                {healthReport.expiryExposure.nearExpiryBatches.length} near-expiry
+              </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2 text-sm text-ink-secondary">
-              <p>
-                {dict.onboarding.ownerNameLabel}:{" "}
-                <strong className="text-foreground">
+            <CardContent className="space-y-3">
+              <div className="tabular-inr font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-foreground">
+                {healthReport.overallScore !== null
+                  ? `${healthReport.overallScore}/100`
+                  : "—"}
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-sandstone">
+                <div
+                  className="h-full rounded-full bg-forest transition-all duration-300"
+                  style={{
+                    width: `${Math.max(0, Math.min(100, healthReport.overallScore ?? 0))}%`,
+                  }}
+                />
+              </div>
+              <Link
+                href="/insights"
+                className="inline-flex text-xs font-semibold text-saffron-ink hover:underline"
+              >
+                Open {dict.nav.insights} &amp; {dict.insights.saathiTitle} →
+              </Link>
+            </CardContent>
+          </Card>
+
+          <Card className="md:col-span-3">
+            <CardHeader>
+              <CardTitle>{dict.onboarding.title}</CardTitle>
+              <CardDescription className="font-mono text-xs">
+                /{store.slug}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="divide-y divide-border-warm text-xs">
+              <div className="flex items-baseline justify-between gap-2 py-2 first:pt-0">
+                <span className="text-ink-muted">
+                  {dict.onboarding.ownerNameLabel}
+                </span>
+                <span className="font-semibold text-foreground truncate">
                   {context.profile?.display_name ?? context.user.email}
-                </strong>
-              </p>
-              <p>
-                Currency:{" "}
-                <strong className="text-foreground">{store.currency}</strong> ·
-                Timezone:{" "}
-                <strong className="text-foreground">{store.timezone}</strong>
-              </p>
-              <p className="text-xs text-ink-muted pt-1">
-                {dict.languageRuleNote}
-              </p>
+                </span>
+              </div>
+              <div className="flex items-baseline justify-between gap-2 py-2">
+                <span className="text-ink-muted">Currency</span>
+                <span className="tabular-inr font-semibold text-foreground">
+                  {store.currency} · IST
+                </span>
+              </div>
             </CardContent>
             <CardFooter className="gap-2">
               <Link
-                href="/purchases"
-                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-forest px-4 py-2 text-sm font-semibold text-white hover:bg-forest-hover"
+                href="/khata"
+                className="inline-flex min-h-9 flex-1 items-center justify-center rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-sandstone"
               >
-                {dict.purchases.firstBillTitle}
+                {dict.nav.khata}
               </Link>
               <Link
                 href="/inventory"
-                className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-foreground hover:bg-sandstone"
+                className="inline-flex min-h-9 flex-1 items-center justify-center rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-sandstone"
               >
                 {dict.nav.inventory}
               </Link>
@@ -166,6 +230,13 @@ async function DashboardContent() {
           </Card>
         </div>
 
+        {/* 7-Day Telemetry Chart & Payment Mix */}
+        <SalesTelemetryChart
+          sales={recentSales}
+          recordedSalesLabel={dict.dashboard.recordedSalesLabel}
+        />
+
+        {/* Public QR Store Catalogue */}
         <StoreShareCard
           storeId={store.id}
           slug={store.slug}
@@ -173,8 +244,8 @@ async function DashboardContent() {
           appBaseUrl={appBaseUrl}
           canEditSettings={canEditSettings}
         />
-      </main>
-    </>
+      </div>
+    </MerchantShell>
   );
 }
 

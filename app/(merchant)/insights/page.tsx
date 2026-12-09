@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { InsightsWorkspace } from "@/components/health/insights-workspace";
-import { MerchantHeader } from "@/components/layout/merchant-header";
+import { MerchantShell } from "@/components/layout/merchant-shell";
 import { Alert } from "@/components/ui";
 import { getCurrentMerchantContext } from "@/features/auth/service";
 import { getStoreHealthReport } from "@/features/health/service";
@@ -47,22 +47,20 @@ async function InsightsContent() {
   });
 
   return (
-    <>
-      <MerchantHeader
+    <MerchantShell
+      storeId={store.id}
+      storeName={store.name}
+      storeSlug={store.slug}
+      role={role}
+      language={language}
+      activeRoute="insights"
+    >
+      <InsightsWorkspace
         storeId={store.id}
-        storeName={store.name}
-        role={role}
         language={language}
-        activeRoute="insights"
+        initialReport={initialReport}
       />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        <InsightsWorkspace
-          storeId={store.id}
-          language={language}
-          initialReport={initialReport}
-        />
-      </main>
-    </>
+    </MerchantShell>
   );
 }
 
@@ -72,7 +70,7 @@ export default function InsightsPage() {
       <Suspense
         fallback={
           <div className="mx-auto w-full max-w-6xl p-6 text-sm text-ink-muted">
-            Loading insights &amp; Sanchal Saathi...
+            Loading insights &amp; Galla Saathi...
           </div>
         }
       >

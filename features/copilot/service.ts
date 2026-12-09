@@ -58,7 +58,7 @@ export function classifyCopilotIntent(
     return "unsupported";
   }
 
-  // 1. Today's Sanchal-recorded sales
+  // 1. Today's GallaFlow-recorded sales
   if (
     /\b(sale|sales|turnover|revenue|bikri|vikri|sell|sel)\b/.test(combined) ||
     combined.includes("बिक्री") ||
@@ -106,12 +106,12 @@ export function classifyCopilotIntent(
 
 function unsupportedMessage(lang: CopilotLanguage): string {
   if (lang === "mr") {
-    return "Sanchal Saathi सध्या फक्त वाचनीय (read-only) प्रश्नांची उत्तरे देते आणि स्टॉक/किंमत/उधार बदलत नाही. तुम्ही विचारू शकता: 'आज किती विक्री झाली?', 'कोणत्या वस्तूंचा स्टॉक कमी आहे?', 'कोणत्या वस्तू एक्सपायरीच्या जवळ आहेत?', किंवा 'Store health कशी आहे?'";
+    return "Galla Saathi सध्या फक्त वाचनीय (read-only) प्रश्नांची उत्तरे देते आणि स्टॉक/किंमत/उधार बदलत नाही. तुम्ही विचारू शकता: 'आज किती विक्री झाली?', 'कोणत्या वस्तूंचा स्टॉक कमी आहे?', 'कोणत्या वस्तू एक्सपायरीच्या जवळ आहेत?', किंवा 'Store health कशी आहे?'";
   }
   if (lang === "hi") {
-    return "Sanchal Saathi अभी केवल जानकारी पढ़ने (read-only) वाले प्रश्नों के उत्तर देती है और स्टॉक, कीमत या उधार में बदलाव नहीं करती। आप पूछ सकते हैं: 'आज कितनी बिक्री हुई?', 'कौनसे सामान का स्टॉक कम है?', 'कौनसे सामान एक्सपायरी के पास हैं?', या 'Store health कैसी है?'";
+    return "Galla Saathi अभी केवल जानकारी पढ़ने (read-only) वाले प्रश्नों के उत्तर देती है और स्टॉक, कीमत या उधार में बदलाव नहीं करती। आप पूछ सकते हैं: 'आज कितनी बिक्री हुई?', 'कौनसे सामान का स्टॉक कम है?', 'कौनसे सामान एक्सपायरी के पास हैं?', या 'Store health कैसी है?'";
   }
-  return "Sanchal Saathi is read-only for this release and cannot change stock, prices, orders, or Khata. Supported questions: 'Aaj kitni sale hui?', 'Kontya items cha stock kami aahe?', 'Kaunse items expiry ke paas hain?', or 'Show store health summary'.";
+  return "Galla Saathi is read-only for this release and cannot change stock, prices, orders, or Khata. Supported questions: 'Aaj kitni sale hui?', 'Kontya items cha stock kami aahe?', 'Kaunse items expiry ke paas hain?', or 'Show store health summary'.";
 }
 
 function ambiguousMessage(
@@ -181,7 +181,7 @@ export async function runReadOnlyCopilotQuery(
   if (memberError || !membership) {
     throw new CopilotServiceError(
       "FORBIDDEN",
-      "Active store membership is required to query Sanchal Saathi.",
+      "Active store membership is required to query Galla Saathi.",
       403,
     );
   }
@@ -262,16 +262,16 @@ export async function runReadOnlyCopilotQuery(
     const summary = await getTodayRecordedSalesSummary(supabase, storeId, now);
     const answer =
       detectedLanguage === "mr"
-        ? `आज (${summary.dateWindowLabel}) Sanchal मध्ये नोंदलेली विक्री ${formatINR(
+        ? `आज (${summary.dateWindowLabel}) GallaFlow मध्ये नोंदलेली विक्री ${formatINR(
             summary.totalAmount,
-          )} आहे (${summary.saleCount} व्यवहार). टीप: ही फक्त Sanchal मध्ये नोंदलेली विक्री आहे.`
+          )} आहे (${summary.saleCount} व्यवहार). टीप: ही फक्त GallaFlow मध्ये नोंदलेली विक्री आहे.`
         : detectedLanguage === "hi"
-          ? `आज (${summary.dateWindowLabel}) Sanchal में दर्ज बिक्री ${formatINR(
+          ? `आज (${summary.dateWindowLabel}) GallaFlow में दर्ज बिक्री ${formatINR(
               summary.totalAmount,
-            )} है (${summary.saleCount} लेन-देन)। नोट: यह केवल Sanchal में दर्ज बिक्री है।`
-          : `Today (${summary.dateWindowLabel}) Sanchal-recorded sales total ${formatINR(
+            )} है (${summary.saleCount} लेन-देन)। नोट: यह केवल GallaFlow में दर्ज बिक्री है।`
+          : `Today (${summary.dateWindowLabel}) GallaFlow-recorded sales total ${formatINR(
               summary.totalAmount,
-            )} across ${summary.saleCount} counter sale(s). Note: includes only sales recorded in Sanchal.`;
+            )} across ${summary.saleCount} counter sale(s). Note: includes only sales recorded in GallaFlow.`;
 
     const response: CopilotQueryResponse = {
       status: "ANSWERED",

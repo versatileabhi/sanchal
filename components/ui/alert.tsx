@@ -9,10 +9,10 @@ export interface AlertProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const alertClasses: Record<AlertVariant, string> = {
-  info: "border-border-strong bg-sandstone/70 text-foreground",
-  success: "border-forest/35 bg-forest-soft text-forest",
-  warning: "border-amber-status/35 bg-amber-soft text-amber-status",
-  danger: "border-danger-status/35 bg-danger-soft text-danger-status",
+  info: "border-border-strong bg-sandstone/80 text-foreground",
+  success: "border-forest/35 bg-forest-soft text-forest-ink",
+  warning: "border-amber-status/35 bg-amber-soft text-amber-ink",
+  danger: "border-danger-status/35 bg-danger-soft text-danger-ink",
 };
 
 export function Alert({

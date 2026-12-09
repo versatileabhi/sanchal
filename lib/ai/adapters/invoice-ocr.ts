@@ -4,11 +4,19 @@ import {
   type RawOcrExtraction,
 } from "@/lib/ai/schemas";
 
+export interface OcrProviderDiagnostics {
+  provider?: string;
+  model?: string;
+  upstreamStatus?: number;
+  upstreamErrorMessage?: string;
+}
+
 export class OcrProviderError extends Error {
   constructor(
     public readonly code: string,
     message: string,
     public readonly statusCode = 502,
+    public readonly diagnostics?: OcrProviderDiagnostics,
   ) {
     super(message);
     this.name = "OcrProviderError";
@@ -294,6 +302,131 @@ Rules:
 - Return JSON only, no markdown fences.
 - If a batch_code, expiry_date, units_per_purchase_unit, tax, or price is not clearly visible, return null (NEVER invent values).`;
 
+function stripMarkdownCodeFences(raw: string): string {
+  const trimmed = raw.trim();
+  const fenceMatch = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return fenceMatch ? fenceMatch[1].trim() : trimmed;
+}
+
+function sanitizeUpstreamErrorMessage(
+  rawText: string,
+  apiKey?: string,
+): string | undefined {
+  let text = rawText.trim();
+  if (!text) return undefined;
+  if (apiKey) {
+    text = text.split(apiKey).join("[REDACTED]");
+  }
+  text = text.replace(/([?&]key=)[^&\s"']+/gi, "$1[REDACTED]");
+  return text.slice(0, 500);
+}
+
+async function readSafeProviderErrorMessage(
+  response: Response,
+  apiKey?: string,
+): Promise<string | undefined> {
+  try {
+    const rawBody = await response.text();
+    if (!rawBody.trim()) return undefined;
+    try {
+      const parsed = JSON.parse(rawBody) as {
+        error?: { message?: unknown };
+        message?: unknown;
+      };
+      const candidate =
+        typeof parsed?.error?.message === "string"
+          ? parsed.error.message
+          : typeof parsed?.message === "string"
+            ? parsed.message
+            : rawBody;
+      return sanitizeUpstreamErrorMessage(candidate, apiKey);
+    } catch {
+      return sanitizeUpstreamErrorMessage(rawBody, apiKey);
+    }
+  } catch {
+    return undefined;
+  }
+}
+
+function parseProviderJsonText(
+  rawText: string,
+  diagnostics?: OcrProviderDiagnostics,
+): unknown {
+  const cleaned = stripMarkdownCodeFences(rawText);
+  if (!cleaned) {
+    throw new OcrProviderError(
+      "OCR_EMPTY_RESPONSE",
+      "Invoice OCR provider returned no structured output.",
+      502,
+      diagnostics,
+    );
+  }
+  try {
+    return JSON.parse(cleaned) as unknown;
+  } catch {
+    throw new OcrProviderError(
+      "OCR_INVALID_JSON",
+      "Invoice OCR provider returned malformed JSON.",
+      502,
+      diagnostics,
+    );
+  }
+}
+
+function extractGeminiResponseText(
+  parts: Array<{ text?: string; thought?: boolean }> | undefined,
+): string | null {
+  if (!parts || parts.length === 0) {
+    return null;
+  }
+  const textParts = parts
+    .filter((part) => part.thought !== true && typeof part.text === "string")
+    .map((part) => part.text!.trim())
+    .filter((text) => text.length > 0);
+
+  if (textParts.length === 0) {
+    return null;
+  }
+
+  // Prefer a single part that already looks like a complete JSON or fenced JSON payload
+  const jsonCandidate = textParts.find((part) => {
+    const cleaned = stripMarkdownCodeFences(part);
+    return cleaned.startsWith("{") || cleaned.startsWith("[");
+  });
+  return jsonCandidate ?? textParts.join("\n");
+}
+
+async function throwProviderHttpError(
+  response: Response,
+  context: { provider: string; model: string; apiKey?: string },
+): Promise<never> {
+  const upstreamErrorMessage = await readSafeProviderErrorMessage(
+    response,
+    context.apiKey,
+  );
+  const diagnostics: OcrProviderDiagnostics = {
+    provider: context.provider,
+    model: context.model,
+    upstreamStatus: response.status,
+    upstreamErrorMessage,
+  };
+
+  if (response.status === 429) {
+    throw new OcrProviderError(
+      "OCR_PROVIDER_RATE_LIMITED",
+      "OCR rate limit reached — please wait a few seconds and retry.",
+      429,
+      diagnostics,
+    );
+  }
+  throw new OcrProviderError(
+    `OCR_PROVIDER_HTTP_${response.status}`,
+    "Invoice OCR provider request failed.",
+    502,
+    diagnostics,
+  );
+}
+
 /**
  * Calls the configured multimodal AI provider within a strict bounded timeout.
  * Keeps provider SDK details isolated behind this adapter.
@@ -316,13 +449,15 @@ export async function extractInvoiceWithProvider(params: {
     );
   }
 
+  let activeModel = model;
   const base64Data = Buffer.from(params.bytes).toString("base64");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     if (provider === "gemini") {
-      const targetModel = model || "gemini-2.5-flash";
+      const targetModel = model || "gemini-3.5-flash-lite";
+      activeModel = targetModel;
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
         targetModel,
       )}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -353,31 +488,39 @@ export async function extractInvoiceWithProvider(params: {
       });
 
       if (!response.ok) {
-        throw new OcrProviderError(
-          `OCR_PROVIDER_HTTP_${response.status}`,
-          "Invoice OCR provider request failed.",
-          502,
-        );
+        await throwProviderHttpError(response, {
+          provider,
+          model: targetModel,
+          apiKey,
+        });
       }
 
       const json = (await response.json()) as {
         candidates?: Array<{
-          content?: { parts?: Array<{ text?: string }> };
+          content?: { parts?: Array<{ text?: string; thought?: boolean }> };
         }>;
       };
-      const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
+      const text = extractGeminiResponseText(
+        json.candidates?.[0]?.content?.parts,
+      );
       if (!text) {
         throw new OcrProviderError(
           "OCR_EMPTY_RESPONSE",
           "Invoice OCR provider returned no structured output.",
           502,
+          { provider, model: targetModel, upstreamStatus: response.status },
         );
       }
-      return JSON.parse(text) as unknown;
+      return parseProviderJsonText(text, {
+        provider,
+        model: targetModel,
+        upstreamStatus: response.status,
+      });
     }
 
     if (provider === "openai") {
       const targetModel = model || "gpt-4o-mini";
+      activeModel = targetModel;
       const response = await fetch(
         "https://api.openai.com/v1/chat/completions",
         {
@@ -410,11 +553,11 @@ export async function extractInvoiceWithProvider(params: {
       );
 
       if (!response.ok) {
-        throw new OcrProviderError(
-          `OCR_PROVIDER_HTTP_${response.status}`,
-          "Invoice OCR provider request failed.",
-          502,
-        );
+        await throwProviderHttpError(response, {
+          provider,
+          model: targetModel,
+          apiKey,
+        });
       }
 
       const json = (await response.json()) as {
@@ -426,31 +569,51 @@ export async function extractInvoiceWithProvider(params: {
           "OCR_EMPTY_RESPONSE",
           "Invoice OCR provider returned no structured output.",
           502,
+          { provider, model: targetModel, upstreamStatus: response.status },
         );
       }
-      return JSON.parse(text) as unknown;
+      return parseProviderJsonText(text, {
+        provider,
+        model: targetModel,
+        upstreamStatus: response.status,
+      });
     }
 
     throw new OcrProviderError(
       "UNSUPPORTED_AI_PROVIDER",
       `Unsupported AI_PROVIDER '${provider}'. Use 'gemini' or 'openai'.`,
       400,
+      { provider, model: activeModel },
     );
   } catch (error) {
     if (error instanceof OcrProviderError) {
       throw error;
     }
-    if (error instanceof DOMException && error.name === "AbortError") {
+    if (
+      controller.signal.aborted ||
+      (error instanceof Error && error.name === "AbortError")
+    ) {
       throw new OcrProviderError(
         "OCR_TIMEOUT",
         "Invoice OCR exceeded the bounded processing timeout.",
         504,
+        { provider, model: activeModel },
       );
     }
+    const rawErrMessage =
+      error instanceof Error ? error.message : "Unknown provider error";
     throw new OcrProviderError(
       "OCR_PROVIDER_FAILURE",
       "Failed to extract invoice lines.",
       502,
+      {
+        provider,
+        model: activeModel,
+        upstreamErrorMessage: sanitizeUpstreamErrorMessage(
+          rawErrMessage,
+          apiKey,
+        ),
+      },
     );
   } finally {
     clearTimeout(timer);

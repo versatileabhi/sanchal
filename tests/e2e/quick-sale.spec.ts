@@ -22,7 +22,7 @@ test.describe("Authenticated Quick Sale journey", () => {
     "Requires PLAYWRIGHT_TEST_EMAIL, PLAYWRIGHT_TEST_PASSWORD, and Supabase env vars.",
   );
 
-  test("records a Quick Sale, reduces stock, and updates dashboard Sanchal-recorded sales", async ({
+  test("records a Quick Sale, reduces stock, and updates dashboard GallaFlow-recorded sales", async ({
     page,
   }) => {
     await page.goto("/login");
@@ -39,7 +39,7 @@ test.describe("Authenticated Quick Sale journey", () => {
 
     await page.goto("/quick-sale");
     await expect(
-      page.getByRole("heading", { name: /Quick Sale/i }),
+      page.getByRole("heading", { name: /Quick Sale/i, level: 1 }),
     ).toBeVisible();
 
     const confirmButton = page.getByRole("button", {
@@ -51,6 +51,8 @@ test.describe("Authenticated Quick Sale journey", () => {
     await expect(page.getByText(/Sale recorded:/i)).toBeVisible();
 
     await page.goto("/dashboard");
-    await expect(page.getByText(/Sanchal-recorded sales/i)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /GallaFlow-recorded sales/i }),
+    ).toBeVisible();
   });
 });

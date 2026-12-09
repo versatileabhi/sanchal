@@ -1,6 +1,6 @@
-# Sanchal — Engineering & AI Contributor Guardrails (`AGENTS.md`)
+# GallaFlow — Engineering & AI Contributor Guardrails (`AGENTS.md`)
 
-You are contributing to **Sanchal** (provisional working brand name pending IP India clearance), an AI-first, vernacular-first retail operating system for Indian neighbourhood kirana stores.
+You are contributing to **GallaFlow** (formerly provisional working name *Sanchal*), an AI-first, vernacular-first retail operating system for Indian neighbourhood kirana stores.
 
 - Canonical specification: [`Sanchal_Project_Blueprint.md`](./Sanchal_Project_Blueprint.md) (v2.1 build freeze).
 - Working extracts (keep synced with master): [`docs/decisions.md`](./docs/decisions.md), [`docs/data-model.md`](./docs/data-model.md), [`docs/api-contracts.md`](./docs/api-contracts.md).
@@ -25,7 +25,7 @@ You are contributing to **Sanchal** (provisional working brand name pending IP I
 - **Default batch & non-null `batch_id`:** Every product is created atomically with a zero-quantity `DEFAULT_MANUAL` batch. Every `stock_ledger` row must reference a non-null `batch_id` and record an append-only movement (`quantity_delta_base_units`).
 - **Derived availability:** `quantity_available` is always derived (`SUM(eligible inventory_batches.quantity_on_hand) - SUM(active inventory_reservations.quantity_base_units)`), never stored as a mutable column.
 - **No direct projection edits:** `inventory_batches.quantity_on_hand` is a cached projection maintained atomically inside the same database transaction as the `stock_ledger` insert; UI/API routes must never edit it directly.
-- **Quick Sale (P0):** Confirmed walk-in counter sales must deduct stock atomically via **FEFO** (earliest known valid expiry first; for no-expiry batches, `DEFAULT_MANUAL` first, then other no-expiry batches by ascending `received_at`) and update Sanchal-recorded sales in the same transaction with idempotency.
+- **Quick Sale (P0):** Confirmed walk-in counter sales must deduct stock atomically via **FEFO** (earliest known valid expiry first; for no-expiry batches, `DEFAULT_MANUAL` first, then other no-expiry batches by ascending `received_at`) and update GallaFlow-recorded sales in the same transaction with idempotency.
 
 ## Controlling Invoice OCR & Unit Conversion Invariants
 
@@ -35,14 +35,14 @@ You are contributing to **Sanchal** (provisional working brand name pending IP I
 
 ## Controlling AI, Payments & Khata Invariants
 
-- **Read-only Copilot (event MVP):** Sanchal Saathi may only invoke allowlisted, store-scoped read-only queries (`get_today_recorded_sales`, `get_low_stock_products`, `get_near_expiry_batches`, `get_store_health_summary`). No Copilot writes, direct SQL generation, or unconfirmed mutations. Surface ambiguous transliteration/entity matches for user selection.
+- **Read-only Copilot (event MVP):** Galla Saathi may only invoke allowlisted, store-scoped read-only queries (`get_today_recorded_sales`, `get_low_stock_products`, `get_near_expiry_batches`, `get_store_health_summary`). No Copilot writes, direct SQL generation, or unconfirmed mutations. Surface ambiguous transliteration/entity matches for user selection.
 - **Honest payment states:** Keep UPI `INITIATED`, `MERCHANT_MARKED_RECEIVED`, and provider `VERIFIED` strictly separate. Never mark a payment `VERIFIED` from a UPI app launch or browser redirect.
 - **Minimal Khata (finale-only, all-or-nothing):** Excluded from Round 1. If enabled for finale, both `CREDIT_GIVEN` and `PAYMENT_RECEIVED` must be implemented and tested; derived balance = `SUM(CREDIT_GIVEN) - SUM(PAYMENT_RECEIVED)`; `payment_mode = 'KHATA'` requires a valid same-store `customer_id` and atomic `CREDIT_GIVEN` posting. Otherwise keep `KHATA` disabled everywhere.
 
 ## Delivery & Verification Rules
 
 - Do not fabricate data, market stats, interviews, competitor claims, screenshots, or passing test results.
-- Keep `Sanchal-recorded sales` and incomplete Store Health Scores honestly labelled; never invent reorder thresholds or expiry dates for real stores.
+- Keep `GallaFlow-recorded sales` and incomplete Store Health Scores honestly labelled; never invent reorder thresholds or expiry dates for real stores.
 - Before finishing any slice, run `npm run lint`, `npm run typecheck`, relevant tests, and `npm run build`, and report exactly what ran and what passed or failed.
 
 <!-- BEGIN:nextjs-agent-rules -->

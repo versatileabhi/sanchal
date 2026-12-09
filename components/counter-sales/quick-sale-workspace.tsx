@@ -277,9 +277,14 @@ export function QuickSaleWorkspace({
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <Card className="lg:col-span-7 border-border-strong">
-          <CardHeader className="bg-sandstone/40 rounded-t-2xl">
-            <CardTitle>{dict.quickSale.selectProductLabel}</CardTitle>
+        <Card className="lg:col-span-7">
+          <CardHeader>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <CardTitle>{dict.quickSale.selectProductLabel}</CardTitle>
+              <span className="tabular-inr text-xs font-medium text-ink-muted">
+                {filteredProducts.length} item(s)
+              </span>
+            </div>
             <CardDescription>{dict.languageRuleNote}</CardDescription>
           </CardHeader>
 
@@ -291,7 +296,7 @@ export function QuickSaleWorkspace({
               onChange={(event) => setSearchQuery(event.target.value)}
             />
 
-            <div className="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+            <div className="grid max-h-80 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2">
               {filteredProducts.map((product) => {
                 const isSelected = product.id === selectedProductId;
                 const outOfStock = product.quantityAvailableBaseUnits <= 0;
@@ -307,19 +312,19 @@ export function QuickSaleWorkspace({
                       resetDraftKey();
                     }}
                     className={[
-                      "min-h-14 flex flex-col items-start justify-between rounded-xl border p-3 text-left transition-colors",
+                      "min-h-16 flex flex-col items-start justify-between rounded-xl border p-3.5 text-left transition-all duration-150",
                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron",
                       outOfStock
-                        ? "cursor-not-allowed border-border-warm bg-sandstone/40 opacity-55"
+                        ? "cursor-not-allowed border-border-warm bg-sandstone/30 opacity-55"
                         : isSelected
-                          ? "border-saffron bg-saffron-soft/70 ring-1 ring-saffron"
-                          : "border-border-warm bg-surface hover:bg-sandstone/50",
+                          ? "border-saffron bg-saffron-soft/55 ring-1 ring-saffron"
+                          : "border-border-warm bg-surface hover:border-border-strong hover:bg-sandstone/30",
                     ].join(" ")}
                   >
-                    <span className="font-semibold text-foreground">
+                    <span className="font-semibold text-foreground leading-snug">
                       {product.name}
                     </span>
-                    <div className="mt-1 flex w-full items-center justify-between gap-2 text-xs">
+                    <div className="mt-2 flex w-full items-baseline justify-between gap-2 text-xs">
                       <span className="tabular-inr font-semibold text-saffron-hover">
                         {formatINR(product.selling_price)} /{" "}
                         {product.base_unit_label}
@@ -340,11 +345,11 @@ export function QuickSaleWorkspace({
 
         <Card className="lg:col-span-5 border-border-strong">
           <form onSubmit={handleConfirmSale}>
-            <CardHeader className="bg-sandstone/40 rounded-t-2xl">
+            <CardHeader>
               <CardTitle>
                 {selectedProduct ? selectedProduct.name : dict.quickSale.title}
               </CardTitle>
-              <CardDescription>
+              <CardDescription className="tabular-inr">
                 {selectedProduct
                   ? `${formatINR(selectedProduct.selling_price)} / ${selectedProduct.base_unit_label} · ${formatBaseQuantity(
                       selectedProduct.quantityAvailableBaseUnits,
@@ -366,6 +371,7 @@ export function QuickSaleWorkspace({
                     type="number"
                     step="0.001"
                     min="0.001"
+                    className="tabular-inr font-semibold"
                     value={quantity}
                     onChange={(event) => {
                       setQuantity(event.target.value);
@@ -379,6 +385,7 @@ export function QuickSaleWorkspace({
                       type="button"
                       variant="outline"
                       size="md"
+                      className="tabular-inr shrink-0"
                       onClick={() => {
                         setQuantity(String(step));
                         resetDraftKey();
@@ -437,7 +444,7 @@ export function QuickSaleWorkspace({
                         setSelectedCustomerId(event.target.value);
                         resetDraftKey();
                       }}
-                      className="min-h-11 w-full rounded-xl border border-border-strong bg-surface px-3 text-sm"
+                      className="min-h-11 w-full rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
                       required
                     >
                       <option value="">Select customer...</option>
@@ -471,11 +478,11 @@ export function QuickSaleWorkspace({
                 </div>
               ) : null}
 
-              <div className="flex items-baseline justify-between rounded-xl border border-border-warm bg-sandstone/50 px-4 py-3">
+              <div className="flex items-baseline justify-between rounded-xl border border-border-strong bg-sandstone/45 px-4 py-3.5">
                 <span className="text-sm font-semibold text-ink-secondary">
                   {dict.quickSale.totalLabel}
                 </span>
-                <span className="tabular-inr font-[family-name:var(--font-display)] text-2xl font-bold text-foreground">
+                <span className="tabular-inr font-[family-name:var(--font-display)] text-3xl font-bold text-foreground">
                   {formatINR(computedTotal)}
                 </span>
               </div>
@@ -505,23 +512,28 @@ export function QuickSaleWorkspace({
 
       <Card>
         <CardHeader>
-          <CardTitle>{dict.quickSale.recentSalesTitle}</CardTitle>
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle>{dict.quickSale.recentSalesTitle}</CardTitle>
+            <span className="tabular-inr text-xs font-medium text-ink-muted">
+              {sales.length} recent
+            </span>
+          </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           {sales.length === 0 ? (
-            <p className="text-sm text-ink-muted">
+            <p className="px-5 py-4 text-sm text-ink-muted">
               {dict.quickSale.emptySales}
             </p>
           ) : (
-            <div className="space-y-2">
+            <div className="divide-y divide-border-warm/70">
               {sales.map((sale) => (
                 <div
                   key={sale.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-warm bg-sandstone/30 px-3.5 py-2.5 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm transition-colors hover:bg-sandstone/20"
                 >
                   <div className="space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono font-semibold text-foreground">
+                      <span className="font-mono text-xs font-semibold text-foreground">
                         {sale.sale_number}
                       </span>
                       <Badge variant="saffron">{sale.payment_mode}</Badge>
@@ -540,10 +552,10 @@ export function QuickSaleWorkspace({
                     </p>
                   </div>
                   <div className="text-right">
-                    <span className="tabular-inr font-bold text-foreground">
+                    <span className="tabular-inr font-[family-name:var(--font-display)] text-base font-bold text-foreground">
                       {formatINR(sale.grand_total)}
                     </span>
-                    <p className="text-[11px] text-ink-muted">
+                    <p className="tabular-inr text-[11px] text-ink-muted">
                       {new Date(sale.created_at).toLocaleString("en-IN", {
                         timeZone: "Asia/Kolkata",
                       })}

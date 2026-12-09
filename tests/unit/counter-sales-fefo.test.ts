@@ -268,7 +268,7 @@ describe("Quick Sale domain service", () => {
     expect(res.sale.payment_status).toBe("INITIATED");
   });
 
-  it("computes IST Sanchal-recorded sales summary excluding voided sales", async () => {
+  it("computes IST GallaFlow-recorded sales summary excluding voided sales", async () => {
     const mockQuery = {
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),

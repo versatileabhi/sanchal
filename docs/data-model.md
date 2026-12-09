@@ -1,4 +1,4 @@
-# Sanchal — Data Model & Invariants Extract
+# GallaFlow — Data Model & Invariants Extract
 
 > **Canonical source of truth:** [`Sanchal_Project_Blueprint.md`](../Sanchal_Project_Blueprint.md) (Section 9).  
 > Conventions: UUID primary keys, `numeric/decimal` for money & fractional quantities, UTC timestamps rendered in `Asia/Kolkata`, currency `INR`.

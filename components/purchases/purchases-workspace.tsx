@@ -26,6 +26,103 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { SupportedLanguage } from "@/lib/i18n/types";
 import { formatBaseQuantity, formatINR } from "@/lib/utils/currency";
 
+const OCR_RATE_LIMIT_MESSAGE =
+  "OCR rate limit reached — please wait a few seconds and retry.";
+const OCR_TIMEOUT_MESSAGE =
+  "Invoice OCR timed out — try a smaller/clearer photo or retry.";
+const CLIENT_DOWNSCALE_THRESHOLD_BYTES = 1024 * 1024;
+const CLIENT_DOWNSCALE_MAX_EDGE_PX = 1800;
+
+function formatOcrErrorMessage(
+  errorCode?: string | null,
+  fallbackMessage?: string | null,
+): string {
+  if (
+    errorCode === "OCR_PROVIDER_RATE_LIMITED" ||
+    errorCode === "OCR_PROVIDER_HTTP_429"
+  ) {
+    return OCR_RATE_LIMIT_MESSAGE;
+  }
+  if (errorCode === "OCR_TIMEOUT") {
+    return OCR_TIMEOUT_MESSAGE;
+  }
+  if (fallbackMessage) {
+    return fallbackMessage;
+  }
+  return errorCode ? `OCR failed (${errorCode}).` : "OCR failed (OCR_FAILED).";
+}
+
+async function prepareInvoiceFileForUpload(file: File): Promise<File> {
+  if (
+    file.type === "application/pdf" ||
+    file.size <= CLIENT_DOWNSCALE_THRESHOLD_BYTES
+  ) {
+    return file;
+  }
+
+  const isSupportedRaster =
+    file.type === "image/jpeg" ||
+    file.type === "image/png" ||
+    file.type === "image/webp" ||
+    /\.(jpe?g|png|webp)$/i.test(file.name);
+
+  if (!isSupportedRaster || typeof document === "undefined") {
+    return file;
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error("Image decode failed"));
+      img.src = objectUrl;
+    });
+
+    const maxEdge = Math.max(image.naturalWidth, image.naturalHeight);
+    if (maxEdge <= 0) {
+      return file;
+    }
+
+    const scale =
+      maxEdge > CLIENT_DOWNSCALE_MAX_EDGE_PX
+        ? CLIENT_DOWNSCALE_MAX_EDGE_PX / maxEdge
+        : 1;
+    const targetWidth = Math.max(1, Math.round(image.naturalWidth * scale));
+    const targetHeight = Math.max(1, Math.round(image.naturalHeight * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      return file;
+    }
+
+    // Fill white background before drawing so PNG/WebP alpha flattens cleanly to JPEG
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, targetWidth, targetHeight);
+    ctx.drawImage(image, 0, 0, targetWidth, targetHeight);
+
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve, "image/jpeg", 0.82);
+    });
+    if (!blob || blob.size === 0 || blob.size >= file.size) {
+      return file;
+    }
+
+    const baseName = file.name.replace(/\.[^.]+$/, "") || "invoice";
+    return new File([blob], `${baseName}.jpg`, {
+      type: "image/jpeg",
+      lastModified: file.lastModified,
+    });
+  } catch {
+    return file;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export interface PurchasesWorkspaceProps {
   storeId: string;
   language: SupportedLanguage;
@@ -161,7 +258,7 @@ export function PurchasesWorkspace({
       await refreshListAndCatalog();
       setFeedback({
         variant: "danger",
-        message: `OCR failed (${latestJob?.last_error_code ?? "OCR_FAILED"}).`,
+        message: formatOcrErrorMessage(latestJob?.last_error_code),
       });
       return;
     }
@@ -186,8 +283,9 @@ export function PurchasesWorkspace({
 
     setIsUploading(true);
     try {
+      const fileToUpload = await prepareInvoiceFileForUpload(selectedFile);
       const formData = new FormData();
-      formData.append("file", selectedFile);
+      formData.append("file", fileToUpload);
 
       const uploadRes = await fetch(`/api/stores/${storeId}/invoices`, {
         method: "POST",
@@ -244,15 +342,21 @@ export function PurchasesWorkspace({
       const procRes = await fetch(extractJson.data.processUrl, {
         method: "POST",
       });
+      if (pollTimerRef.current) {
+        clearTimeout(pollTimerRef.current);
+        pollTimerRef.current = null;
+      }
       if (!procRes.ok) {
         const procErr = (await procRes.json().catch(() => null)) as {
           error?: { code?: string; message?: string };
         } | null;
         setFeedback({
           variant: "danger",
-          message:
+          message: formatOcrErrorMessage(
+            procErr?.error?.code,
             procErr?.error?.message ??
-            "Bounded OCR processing failed. Retry extraction or check AI provider env vars.",
+              "Bounded OCR processing failed. Retry extraction or check AI provider env vars.",
+          ),
         });
       }
 
@@ -440,7 +544,7 @@ export function PurchasesWorkspace({
 
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-5">
-          <CardHeader className="bg-sandstone/40 rounded-t-2xl">
+          <CardHeader>
             <CardTitle>{dict.purchases.uploadLabel}</CardTitle>
             <CardDescription>{dict.purchases.uploadHint}</CardDescription>
           </CardHeader>
@@ -474,15 +578,20 @@ export function PurchasesWorkspace({
 
         <Card className="lg:col-span-7">
           <CardHeader>
-            <CardTitle>{dict.purchases.recentInvoicesTitle}</CardTitle>
+            <div className="flex items-baseline justify-between gap-2">
+              <CardTitle>{dict.purchases.recentInvoicesTitle}</CardTitle>
+              <span className="tabular-inr text-xs font-medium text-ink-muted">
+                {invoices.length} bill(s)
+              </span>
+            </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             {invoices.length === 0 ? (
-              <p className="text-sm text-ink-muted">
+              <p className="px-5 py-4 text-sm text-ink-muted">
                 {dict.purchases.emptyInvoices}
               </p>
             ) : (
-              <div className="space-y-2">
+              <div className="divide-y divide-border-warm/70">
                 {invoices.map((inv) => {
                   const isSelected = selectedDetail?.invoice.id === inv.id;
                   return (
@@ -491,10 +600,11 @@ export function PurchasesWorkspace({
                       type="button"
                       onClick={() => void loadInvoiceDetail(inv.id)}
                       className={[
-                        "w-full flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors",
+                        "w-full flex flex-wrap items-center justify-between gap-3 border-l-4 px-5 py-3 text-left text-sm transition-colors",
+                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-saffron",
                         isSelected
-                          ? "border-saffron bg-saffron-soft/60"
-                          : "border-border-warm bg-sandstone/30 hover:bg-sandstone/60",
+                          ? "border-l-saffron bg-saffron-soft/45"
+                          : "border-l-transparent bg-surface hover:bg-sandstone/25",
                       ].join(" ")}
                     >
                       <div>
@@ -502,14 +612,14 @@ export function PurchasesWorkspace({
                           {inv.supplier_name_extracted || "Uploaded Bill"}{" "}
                           {inv.invoice_number ? `· ${inv.invoice_number}` : ""}
                         </p>
-                        <p className="text-xs text-ink-muted">
+                        <p className="tabular-inr text-xs text-ink-muted">
                           {inv.invoice_date || inv.created_at.slice(0, 10)} ·{" "}
                           {Math.round(inv.file_size_bytes / 1024)} KB
                         </p>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2.5">
                         {inv.grand_total !== null ? (
-                          <span className="tabular-inr font-semibold text-foreground">
+                          <span className="tabular-inr font-[family-name:var(--font-display)] font-semibold text-foreground">
                             {formatINR(inv.grand_total)}
                           </span>
                         ) : null}
@@ -537,7 +647,7 @@ export function PurchasesWorkspace({
 
       {selectedDetail ? (
         <Card className="border-border-strong">
-          <CardHeader className="bg-sandstone/40 rounded-t-2xl">
+          <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <CardTitle>{dict.purchases.reviewTitle}</CardTitle>
@@ -581,11 +691,11 @@ export function PurchasesWorkspace({
                 return (
                   <div
                     key={line.id}
-                    className="rounded-xl border border-border-warm bg-sandstone/25 p-4 space-y-3"
+                    className="rounded-xl border border-border-warm bg-surface p-4 space-y-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="text-xs font-semibold text-ink-muted">
+                        <span className="tabular-inr text-xs font-semibold text-ink-muted">
                           Line {line.line_number}
                         </span>
                         <p className="font-semibold text-foreground">
@@ -596,7 +706,7 @@ export function PurchasesWorkspace({
                         {conversionMissing ? (
                           <Badge variant="amber">Conversion required</Badge>
                         ) : (
-                          <Badge variant="forest">
+                          <Badge variant="forest" className="tabular-inr">
                             {line.quantity_purchased} {line.purchase_unit_label}{" "}
                             × {line.units_per_purchase_unit} ={" "}
                             {formatBaseQuantity(
@@ -633,7 +743,7 @@ export function PurchasesWorkspace({
                                 line.base_unit_label,
                             });
                           }}
-                          className="min-h-11 w-full rounded-xl border border-border-strong bg-surface px-3 text-sm"
+                          className="min-h-11 w-full rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
                         >
                           <option value="">+ Create new product</option>
                           {products.map((p) => (
@@ -801,8 +911,8 @@ export function PurchasesWorkspace({
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary pt-1">
-                      <span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-warm/60 pt-2.5 text-xs text-ink-secondary">
+                      <span className="tabular-inr">
                         Net:{" "}
                         {line.line_net_amount !== null
                           ? formatINR(line.line_net_amount)

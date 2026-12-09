@@ -8,10 +8,10 @@ export function Input({ className, type = "text", ...props }: InputProps) {
     <input
       type={type}
       className={cn(
-        "min-h-11 w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2 text-base text-foreground",
-        "placeholder:text-ink-muted",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron focus-visible:border-saffron",
-        "disabled:cursor-not-allowed disabled:bg-sandstone/60 disabled:opacity-60",
+        "min-h-11 w-full rounded-xl border border-border-strong bg-input px-3.5 py-2 text-base text-foreground",
+        "placeholder:text-ink-muted transition-colors",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron/45 focus-visible:border-saffron",
+        "disabled:cursor-not-allowed disabled:bg-sandstone/60 disabled:opacity-55",
         className,
       )}
       {...props}

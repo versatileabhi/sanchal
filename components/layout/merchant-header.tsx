@@ -45,65 +45,75 @@ export function MerchantHeader({
   ];
 
   return (
-    <header className="border-b border-border-warm bg-surface">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href="/dashboard"
-            className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
-          >
-            <BrandLogo variant="compact" />
-          </Link>
-          <div className="hidden h-6 w-px bg-border-warm sm:block" />
-          <div className="flex flex-col">
-            <span className="text-[11px] font-medium text-ink-muted">
-              {dict.dashboard.activeStoreLabel}
-            </span>
-            {/* Store name remains untranslated per Blueprint Section 14.3 */}
-            <span className="font-[family-name:var(--font-display)] text-base font-semibold text-foreground">
-              {storeName}
-            </span>
+    <header className="bg-surface">
+      <div className="border-b border-border-warm/70">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/dashboard"
+              className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+            >
+              <BrandLogo variant="compact" />
+            </Link>
+            <div className="hidden h-6 w-px bg-border-warm sm:block" />
+            <div className="flex items-baseline gap-2">
+              <span className="text-xs text-ink-muted">
+                {dict.dashboard.activeStoreLabel}
+              </span>
+              {/* Store name remains untranslated per Blueprint Section 14.3 */}
+              <span className="font-[family-name:var(--font-display)] text-sm font-semibold text-foreground sm:text-base">
+                {storeName}
+              </span>
+            </div>
           </div>
-          <nav className="flex flex-wrap items-center gap-1.5 pl-1 text-sm font-semibold">
-            {navLinks.map((item) => {
-              const isActive = item.key === activeRoute;
-              return (
-                <Link
-                  key={item.key}
-                  href={item.href}
-                  className={cn(
-                    "min-h-10 inline-flex items-center rounded-lg px-3 py-1.5 transition-colors",
-                    isActive
-                      ? "bg-saffron-soft text-saffron-hover"
-                      : "text-ink-secondary hover:bg-sandstone hover:text-foreground",
-                  )}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {storeId ? (
-            <SaathiDrawer
-              storeId={storeId}
-              language={language}
-              mode="drawer"
+          <div className="flex flex-wrap items-center gap-2">
+            {storeId ? (
+              <SaathiDrawer
+                storeId={storeId}
+                language={language}
+                mode="drawer"
+              />
+            ) : null}
+            <Badge variant="forest">
+              {dict.dashboard.roleLabel}: {role}
+            </Badge>
+            <LanguageSwitcher
+              value={language}
+              persistToProfile
+              label={dict.languageLabel}
             />
-          ) : null}
-          <Badge variant="forest">
-            {dict.dashboard.roleLabel}: {role}
-          </Badge>
-          <LanguageSwitcher
-            value={language}
-            persistToProfile
-            label={dict.languageLabel}
-          />
-          <SignOutButton label={dict.nav.signOut} />
+            <SignOutButton label={dict.nav.signOut} />
+          </div>
         </div>
       </div>
+
+      <nav
+        aria-label="Merchant navigation"
+        className="border-b border-border-warm bg-surface/95"
+      >
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-1 overflow-x-auto px-4 sm:px-6">
+          {navLinks.map((item) => {
+            const isActive = item.key === activeRoute;
+            return (
+              <Link
+                key={item.key}
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "inline-flex min-h-11 shrink-0 items-center border-b-2 px-3.5 py-2 text-sm font-semibold transition-colors",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron",
+                  isActive
+                    ? "border-saffron text-saffron-hover"
+                    : "border-transparent text-ink-secondary hover:border-border-strong hover:text-foreground",
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
       <AwningDivider />
     </header>
   );

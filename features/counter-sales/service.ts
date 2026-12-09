@@ -317,7 +317,7 @@ export async function listCounterSales(
 }
 
 /**
- * Computes today's Sanchal-recorded sales in Asia/Kolkata from COMPLETED counter sales.
+ * Computes today's GallaFlow-recorded sales in Asia/Kolkata from COMPLETED counter sales.
  */
 export async function getTodayRecordedSalesSummary(
   supabase: SupabaseClient,

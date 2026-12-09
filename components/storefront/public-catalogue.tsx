@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
   Input,
+  ThemeToggle,
 } from "@/components/ui";
 import type {
   PublicProductView,
@@ -68,7 +69,10 @@ export function PublicCatalogue({ store, products }: PublicCatalogueProps) {
               {store.phone ? ` · ${store.phone}` : ""}
             </p>
           </div>
-          <BrandLogo variant="mark" />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <BrandLogo variant="mark" />
+          </div>
         </div>
         <AwningDivider height="medium" />
       </header>
@@ -93,7 +97,7 @@ export function PublicCatalogue({ store, products }: PublicCatalogueProps) {
               aria-label="Filter by category"
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="min-h-11 rounded-xl border border-border-strong bg-surface px-3 text-sm text-foreground"
+              className="min-h-11 rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
             >
               <option value="">All categories</option>
               {categories.map((cat) => (

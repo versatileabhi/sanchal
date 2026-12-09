@@ -94,22 +94,67 @@ export function InsightsWorkspace({
 
       {/* Two-component Store Health Score summary */}
       <Card className="border-border-strong">
-        <CardHeader className="bg-sandstone/40 rounded-t-2xl">
+        <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <CardTitle>{dict.insights.overallTitle}</CardTitle>
-              <CardDescription>
+              <CardDescription className="tabular-inr">
                 Window: {report.windowStartIso} → {report.windowEndIso} (
                 {report.expiryWindowDays} days)
               </CardDescription>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
-              <span className="tabular-inr font-[family-name:var(--font-display)] text-3xl font-bold text-foreground">
+              <span className="tabular-inr font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-foreground">
                 {report.overallScore !== null
                   ? `${report.overallScore}/100`
                   : "—"}
               </span>
+            </div>
+          </div>
+
+          {/* Proportional visual meter for the two measurable components */}
+          <div className="mt-3 grid gap-3 pt-2 sm:grid-cols-2">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-ink-secondary">
+                  {dict.insights.stockReadinessTitle}
+                </span>
+                <span className="tabular-inr font-semibold text-forest">
+                  {report.stockReadiness.score !== null
+                    ? `${report.stockReadiness.score}/100`
+                    : "—"}
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-sandstone">
+                <div
+                  className="h-full rounded-full bg-forest transition-all duration-300"
+                  style={{
+                    width: `${Math.max(0, Math.min(100, report.stockReadiness.score ?? 0))}%`,
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-ink-secondary">
+                  {dict.insights.expiryExposureTitle}
+                </span>
+                <span className="tabular-inr font-semibold text-saffron-hover">
+                  {report.expiryExposure.score !== null
+                    ? `${report.expiryExposure.score}/100`
+                    : "—"}
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-sandstone">
+                <div
+                  className="h-full rounded-full bg-saffron transition-all duration-300"
+                  style={{
+                    width: `${Math.max(0, Math.min(100, report.expiryExposure.score ?? 0))}%`,
+                  }}
+                />
+              </div>
             </div>
           </div>
         </CardHeader>
@@ -135,13 +180,14 @@ export function InsightsWorkspace({
                     variant={
                       report.stockReadiness.hasData ? "forest" : "neutral"
                     }
+                    className="tabular-inr"
                   >
                     {report.stockReadiness.score !== null
                       ? `${report.stockReadiness.score}/100`
                       : "No thresholds"}
                   </Badge>
                 </div>
-                <CardDescription>
+                <CardDescription className="tabular-inr">
                   {report.stockReadiness.readyCount}/
                   {report.stockReadiness.configuredPriorityCount} priority
                   product(s) at or above reorder_level
@@ -158,11 +204,11 @@ export function InsightsWorkspace({
                       : "Configure reorder_level on products in Inventory or Invoice Review."}
                   </p>
                 ) : (
-                  <div className="space-y-1.5">
+                  <div className="divide-y divide-border-warm/70 rounded-xl border border-border-warm">
                     {report.stockReadiness.lowStockItems.map((item) => (
                       <div
                         key={item.productId}
-                        className="flex items-center justify-between rounded-lg border border-border-warm bg-sandstone/35 px-3 py-2"
+                        className="flex items-center justify-between gap-2 px-3 py-2"
                       >
                         <span className="font-semibold text-foreground">
                           {item.productName}
@@ -192,13 +238,14 @@ export function InsightsWorkspace({
                     variant={
                       report.expiryExposure.hasData ? "saffron" : "neutral"
                     }
+                    className="tabular-inr"
                   >
                     {report.expiryExposure.score !== null
                       ? `${report.expiryExposure.score}/100`
                       : "No expiry data"}
                   </Badge>
                 </div>
-                <CardDescription>
+                <CardDescription className="tabular-inr">
                   Near-expiry tracked stock:{" "}
                   {formatINR(report.expiryExposure.nearExpiryValueInr)} of{" "}
                   {formatINR(report.expiryExposure.totalTrackedValueInr)}
@@ -215,17 +262,17 @@ export function InsightsWorkspace({
                       : "No active batches carry an expiry date yet."}
                   </p>
                 ) : (
-                  <div className="space-y-1.5">
+                  <div className="divide-y divide-border-warm/70 rounded-xl border border-border-warm">
                     {report.expiryExposure.nearExpiryBatches.map((batch) => (
                       <div
                         key={batch.batchId}
-                        className="flex items-center justify-between rounded-lg border border-border-warm bg-sandstone/35 px-3 py-2"
+                        className="flex items-center justify-between gap-2 px-3 py-2"
                       >
                         <div>
                           <span className="font-semibold text-foreground">
                             {batch.productName}
                           </span>
-                          <span className="ml-1.5 text-ink-muted">
+                          <span className="tabular-inr ml-1.5 text-ink-muted">
                             (exp {batch.expiryDate})
                           </span>
                         </div>
@@ -246,7 +293,7 @@ export function InsightsWorkspace({
 
         <CardFooter className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
           <span>{report.disclaimer}</span>
-          <span>
+          <span className="tabular-inr">
             {dict.dashboard.lastUpdatedLabel}:{" "}
             {new Date(report.calculatedAtIso).toLocaleString("en-IN", {
               timeZone: "Asia/Kolkata",
@@ -255,7 +302,7 @@ export function InsightsWorkspace({
         </CardFooter>
       </Card>
 
-      {/* Inline Sanchal Saathi panel */}
+      {/* Inline Galla Saathi panel */}
       <SaathiDrawer storeId={storeId} language={language} mode="inline" />
     </div>
   );

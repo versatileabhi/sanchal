@@ -253,18 +253,18 @@ export const DICTIONARIES: Record<SupportedLanguage, SanchalDictionary> = {
       roleLabel: "Role",
       sliceNoteTitle: "Quick Sale & Stock Ledger Active",
       sliceNoteBody:
-        "Walk-in counter sales deduct stock atomically via FEFO and update Sanchal-recorded sales. Invoice OCR and Copilot follow in Slices 4+.",
-      recordedSalesLabel: "Sanchal-recorded sales",
+        "Walk-in counter sales deduct stock atomically via FEFO and update GallaFlow-recorded sales.",
+      recordedSalesLabel: "GallaFlow-recorded sales",
       recordedSalesWindowLabel: "Date window",
       lastUpdatedLabel: "Last updated",
       dataCoverageNote:
-        "Includes only counter sales recorded in Sanchal—not total unrecorded physical shop turnover. UPI merchant-marked status is not provider verification.",
+        "Includes only counter sales recorded in GallaFlow—not total unrecorded physical shop turnover. UPI merchant-marked status is not provider verification.",
       quickSaleCta: "New Quick Sale",
       languageSavedNote: "Preferred language updated.",
     },
     home: {
-      badge: "Slice 1 · Auth & Tenancy",
-      statusTitle: "Merchant Auth, Single-Store Tenancy & RLS Ready",
+      badge: "Kirana Retail OS",
+      statusTitle: "Single-Store Kirana Workspace Ready",
       statusBody:
         "Sign in and complete one-store onboarding to establish your isolated merchant workspace.",
       openLoginCta: "Merchant Sign In",
@@ -360,7 +360,7 @@ export const DICTIONARIES: Record<SupportedLanguage, SanchalDictionary> = {
       reasonsTitle: "Score Inputs & Reasons",
       lowStockListTitle: "Priority Items Below Threshold",
       nearExpiryListTitle: "Tracked Batches Approaching Expiry",
-      saathiTitle: "Sanchal Saathi",
+      saathiTitle: "Galla Saathi",
       saathiSubtitle:
         "Read-only vernacular assistant grounded in live store records.",
       saathiPlaceholder:
@@ -459,18 +459,18 @@ export const DICTIONARIES: Record<SupportedLanguage, SanchalDictionary> = {
       roleLabel: "भूमिका",
       sliceNoteTitle: "जलद विक्री आणि स्टॉक लेजर सक्रिय",
       sliceNoteBody:
-        "काउंटर विक्रीमुळे FEFO नुसार स्टॉक कमी होतो आणि Sanchal मध्ये नोंदलेली विक्री अपडेट होते. बिल OCR पुढील टप्प्यात जोडले जाईल.",
-      recordedSalesLabel: "Sanchal मध्ये नोंदलेली विक्री",
+        "काउंटर विक्रीमुळे FEFO नुसार स्टॉक कमी होतो आणि GallaFlow मध्ये नोंदलेली विक्री अपडेट होते.",
+      recordedSalesLabel: "GallaFlow मध्ये नोंदलेली विक्री",
       recordedSalesWindowLabel: "कालावधी",
       lastUpdatedLabel: "शेवटचे अपडेट",
       dataCoverageNote:
-        "येथे फक्त Sanchal मध्ये नोंदलेली विक्री दिसते—संपूर्ण दुकानाची न नोंदलेली उलाढाल नाही. दुकानदाराने केलेली UPI नोंद ही बँक/प्रदाता पडताळणी नाही.",
+        "येथे फक्त GallaFlow मध्ये नोंदलेली विक्री दिसते—संपूर्ण दुकानाची न नोंदलेली उलाढाल नाही. दुकानदाराने केलेली UPI नोंद ही बँक/प्रदाता पडताळणी नाही.",
       quickSaleCta: "नवीन जलद विक्री",
       languageSavedNote: "भाषा जतन केली.",
     },
     home: {
-      badge: "Slice 1 · लॉगिन व दुकान",
-      statusTitle: "दुकानदार लॉगिन, एक-दुकान नोंदणी आणि RLS तयार",
+      badge: "किराणा रिटेल OS",
+      statusTitle: "दुकानदार लॉगिन आणि सुरक्षित खाते तयार",
       statusBody:
         "तुमचे स्वतंत्र दुकान खाते सुरू करण्यासाठी साइन इन करून दुकान नोंदणी पूर्ण करा.",
       openLoginCta: "साइन इन करा",
@@ -565,7 +565,7 @@ export const DICTIONARIES: Record<SupportedLanguage, SanchalDictionary> = {
       reasonsTitle: "गुणांची कारणे आणि माहिती",
       lowStockListTitle: "कमी स्टॉक असलेल्या वस्तू",
       nearExpiryListTitle: "एक्सपायरी जवळ आलेल्या बॅचेस",
-      saathiTitle: "संचाल साथी (Saathi)",
+      saathiTitle: "गल्ला साथी (Saathi)",
       saathiSubtitle:
         "फक्त वाचनीय सहाय्यक — थेट तुमच्या दुकानाच्या नोंदीतून उत्तरे.",
       saathiPlaceholder:
@@ -664,18 +664,18 @@ export const DICTIONARIES: Record<SupportedLanguage, SanchalDictionary> = {
       roleLabel: "भूमिका",
       sliceNoteTitle: "त्वरित बिक्री और स्टॉक लेज़र सक्रिय",
       sliceNoteBody:
-        "काउंटर बिक्री FEFO क्रम से स्टॉक घटाती है और Sanchal में दर्ज बिक्री अपडेट करती है। बिल OCR अगले चरण में जुड़ेगा।",
-      recordedSalesLabel: "Sanchal में दर्ज बिक्री",
+        "काउंटर बिक्री FEFO क्रम से स्टॉक घटाती है और GallaFlow में दर्ज बिक्री अपडेट करती है।",
+      recordedSalesLabel: "GallaFlow में दर्ज बिक्री",
       recordedSalesWindowLabel: "तिथि अवधि",
       lastUpdatedLabel: "अंतिम अपडेट",
       dataCoverageNote:
-        "इसमें केवल Sanchal में दर्ज बिक्री शामिल है—दुकान का कुल अनरिकॉर्डेड कारोबार नहीं। व्यापारी द्वारा चिह्नित UPI स्थिति प्रोवाइडर सत्यापन नहीं है।",
+        "इसमें केवल GallaFlow में दर्ज बिक्री शामिल है—दुकान का कुल अनरिकॉर्डेड कारोबार नहीं। व्यापारी द्वारा चिह्नित UPI स्थिति प्रोवाइडर सत्यापन नहीं है।",
       quickSaleCta: "नई त्वरित बिक्री",
       languageSavedNote: "पसंदीदा भाषा सहेजी गई।",
     },
     home: {
-      badge: "Slice 1 · लॉगिन व दुकान",
-      statusTitle: "व्यापारी लॉगिन, सिंगल-स्टोर सेटअप और RLS तैयार",
+      badge: "किराना रिटेल OS",
+      statusTitle: "व्यापारी लॉगिन और सुरक्षित कार्यक्षेत्र तैयार",
       statusBody:
         "अपना सुरक्षित दुकान कार्यक्षेत्र शुरू करने के लिए साइन इन करें और दुकान सेटअप पूरा करें।",
       openLoginCta: "साइन इन करें",
@@ -770,7 +770,7 @@ export const DICTIONARIES: Record<SupportedLanguage, SanchalDictionary> = {
       reasonsTitle: "स्कोर के कारण और इनपुट",
       lowStockListTitle: "रीऑर्डर सीमा से कम सामान",
       nearExpiryListTitle: "एक्सपायरी के पास वाले बैच",
-      saathiTitle: "संचाल साथी (Saathi)",
+      saathiTitle: "गल्ला साथी (Saathi)",
       saathiSubtitle:
         "केवल जानकारी पढ़ने वाला सहायक — सीधे लाइव दुकान डेटा से उत्तर।",
       saathiPlaceholder:

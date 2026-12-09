@@ -22,3 +22,4 @@ export {
   LanguageSwitcher,
   type LanguageSwitcherProps,
 } from "./language-switcher";
+export { ThemeToggle, type ThemeMode } from "./theme-toggle";

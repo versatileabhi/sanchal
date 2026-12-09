@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
-import { Inter, Noto_Sans_Devanagari, Poppins } from "next/font/google";
+import {
+  Inter,
+  Plus_Jakarta_Sans,
+  Tiro_Devanagari_Hindi,
+  Tiro_Devanagari_Marathi,
+} from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
@@ -8,25 +13,34 @@ const inter = Inter({
   display: "swap",
 });
 
-const poppins = Poppins({
-  variable: "--font-poppins",
+const plusJakartaSans = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
   weight: ["500", "600", "700"],
   display: "swap",
 });
 
-const notoDevanagari = Noto_Sans_Devanagari({
-  variable: "--font-devanagari",
+const tiroDevanagariMarathi = Tiro_Devanagari_Marathi({
+  variable: "--font-tiro-marathi",
   subsets: ["devanagari", "latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: "400",
+  display: "swap",
+});
+
+const tiroDevanagariHindi = Tiro_Devanagari_Hindi({
+  variable: "--font-tiro-hindi",
+  subsets: ["devanagari", "latin"],
+  weight: "400",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Sanchal — Retail OS for Neighbourhood Stores",
+  title: "GallaFlow — Retail OS for Neighbourhood Stores",
   description:
-    "AI-first, vernacular-first operating system for Indian neighbourhood kirana stores.",
+    "AI-first, vernacular-first dark telemetry operating system for Indian neighbourhood kirana stores.",
 };
+
+const THEME_INIT_SCRIPT = `(function(){try{var k="gallaflow_theme";var s=localStorage.getItem(k);var t=(s==="light"||s==="dark")?s:"light";var d=document.documentElement;d.dataset.theme=t;d.classList.toggle("dark",t==="dark");d.style.colorScheme=t;}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -36,9 +50,14 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${poppins.variable} ${notoDevanagari.variable} h-full antialiased`}
+      data-theme="light"
+      suppressHydrationWarning
+      className={`${inter.variable} ${plusJakartaSans.variable} ${tiroDevanagariMarathi.variable} ${tiroDevanagariHindi.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-bazaar-motif text-foreground">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-full flex flex-col bg-bazaar-motif text-foreground selection:bg-saffron/30 selection:text-white">
         {children}
       </body>
     </html>

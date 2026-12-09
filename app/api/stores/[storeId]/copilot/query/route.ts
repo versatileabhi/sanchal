@@ -28,7 +28,7 @@ export async function POST(
   } catch (error) {
     return handleStoreRouteError(
       error,
-      "Unable to answer Sanchal Saathi query.",
+      "Unable to answer Galla Saathi query.",
     );
   }
 }

@@ -300,7 +300,7 @@ export function InventoryWorkspace({
                 aria-label="Filter by category"
                 value={selectedCategoryId}
                 onChange={(event) => setSelectedCategoryId(event.target.value)}
-                className="min-h-11 rounded-xl border border-border-strong bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+                className="min-h-11 rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
               >
                 <option value="">{dict.inventory.allCategories}</option>
                 {categories.map((cat) => (
@@ -430,8 +430,8 @@ export function InventoryWorkspace({
         {/* Right column: Add Product & Mandatory-Reason Adjustments */}
         <div className="space-y-6 lg:col-span-5">
           {canManageCatalog ? (
-            <Card>
-              <CardHeader className="bg-sandstone/40 rounded-t-2xl">
+            <Card className="border-border-strong">
+              <CardHeader>
                 <CardTitle>{dict.inventory.addProductTitle}</CardTitle>
               </CardHeader>
               <CardContent>
@@ -483,7 +483,7 @@ export function InventoryWorkspace({
                         id="prod-unit"
                         value={prodBaseUnit}
                         onChange={(e) => setProdBaseUnit(e.target.value)}
-                        className="min-h-11 w-full rounded-xl border border-border-strong bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+                        className="min-h-11 w-full rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
                       >
                         {SUGGESTED_BASE_UNITS.map((unit) => (
                           <option key={unit} value={unit}>
@@ -593,21 +593,21 @@ export function InventoryWorkspace({
           ) : null}
 
           <Card>
-            <CardHeader className="bg-sandstone/40 rounded-t-2xl">
+            <CardHeader>
               <CardTitle>{dict.inventory.adjustStockTitle}</CardTitle>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleAdjustment} className="space-y-3.5">
                 <div className="space-y-1">
                   <Label htmlFor="adj-product">Product</Label>
-                  <select
+                    <select
                     id="adj-product"
                     value={adjProductId}
                     onChange={(e) => {
                       setAdjProductId(e.target.value);
                       setAdjBatchId("");
                     }}
-                    className="min-h-11 w-full rounded-xl border border-border-strong bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+                    className="min-h-11 w-full rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
                     required
                   >
                     <option value="" disabled>
@@ -628,7 +628,7 @@ export function InventoryWorkspace({
                       id="adj-batch"
                       value={adjBatchId}
                       onChange={(e) => setAdjBatchId(e.target.value)}
-                      className="min-h-11 w-full rounded-xl border border-border-strong bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+                      className="min-h-11 w-full rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
                     >
                       <option value="">DEFAULT_MANUAL (auto)</option>
                       {selectedAdjProduct.batches.map((b) => (
@@ -658,7 +658,7 @@ export function InventoryWorkspace({
                           e.target.value as AdjustmentReasonCategory,
                         )
                       }
-                      className="min-h-11 w-full rounded-xl border border-border-strong bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+                      className="min-h-11 w-full rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
                     >
                       {ADJUSTMENT_REASON_CATEGORIES.map((reason) => (
                         <option key={reason} value={reason}>
@@ -714,19 +714,24 @@ export function InventoryWorkspace({
       {/* Append-only Stock Ledger History */}
       <Card>
         <CardHeader>
-          <CardTitle>{dict.inventory.ledgerTitle}</CardTitle>
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle>{dict.inventory.ledgerTitle}</CardTitle>
+            <span className="tabular-inr text-xs font-medium text-ink-muted">
+              {ledger.length} entries
+            </span>
+          </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           {ledger.length === 0 ? (
-            <p className="text-sm text-ink-muted">
+            <p className="px-5 py-4 text-sm text-ink-muted">
               {dict.inventory.emptyLedger}
             </p>
           ) : (
-            <div className="space-y-2">
+            <div className="divide-y divide-border-warm/70">
               {ledger.map((entry) => (
                 <div
                   key={entry.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-warm bg-sandstone/30 px-3.5 py-2.5 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm transition-colors hover:bg-sandstone/20"
                 >
                   <div className="space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
@@ -745,8 +750,8 @@ export function InventoryWorkspace({
                     <span
                       className={
                         entry.quantity_delta_base_units >= 0
-                          ? "tabular-inr font-bold text-forest"
-                          : "tabular-inr font-bold text-danger-status"
+                          ? "tabular-inr font-[family-name:var(--font-display)] font-bold text-forest"
+                          : "tabular-inr font-[family-name:var(--font-display)] font-bold text-danger-status"
                       }
                     >
                       {entry.quantity_delta_base_units >= 0 ? "+" : ""}
@@ -755,7 +760,7 @@ export function InventoryWorkspace({
                         entry.baseUnitLabel,
                       )}
                     </span>
-                    <p className="text-[11px] text-ink-muted">
+                    <p className="tabular-inr text-[11px] text-ink-muted">
                       {new Date(entry.created_at).toLocaleString("en-IN", {
                         timeZone: "Asia/Kolkata",
                       })}

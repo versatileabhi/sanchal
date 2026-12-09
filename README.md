@@ -1,6 +1,6 @@
-# Sanchal — AI-First Vernacular Retail OS for Neighbourhood Kirana Stores
+# GallaFlow — AI-First Vernacular Retail OS for Neighbourhood Kirana Stores
 
-> **Brand status:** **Sanchal** is a provisional working project name pending IP India trademark searches and legal clearance (see [`Sanchal_Project_Blueprint.md`](./Sanchal_Project_Blueprint.md) Section 21.3).  
+> **Brand note:** **GallaFlow** is the active product brand (renamed from the provisional working name *Sanchal* documented in [`Sanchal_Project_Blueprint.md`](./Sanchal_Project_Blueprint.md) Section 21.3).  
 > **Primary line:** *Intelligence for Every Local Business.* · *Parampara Dukaan Ki, Technology Kal Ki.*
 
 ## Feature Status Matrix
@@ -11,7 +11,7 @@
 | Catalogue, `DEFAULT_MANUAL` Batches & Append-Only Ledger | **LIVE** | Canonical base units, derived availability, mandatory-reason adjustments |
 | Quick Sale (Walk-In Counter POS + FEFO) | **LIVE** | Atomic FEFO deduction, idempotency keys, Cash / UPI (`INITIATED` vs `MERCHANT_MARKED_RECEIVED`) / Khata |
 | Async Invoice OCR & First-Invoice Onboarding | **LIVE** | Private `invoices` bucket, `202` queued job, bounded Round 1 processor, human conversion confirmation |
-| Read-Only Vernacular Copilot (*Sanchal Saathi*) | **LIVE** | 4 allowlisted read tools (`mr`/`hi`/`en`), Devanagari/Latin transliteration, ambiguity prompts |
+| Read-Only Vernacular Copilot (*Galla Saathi*) | **LIVE** | 4 allowlisted read tools (`mr`/`hi`/`en`), Devanagari/Latin transliteration, ambiguity prompts |
 | Two-Component Store Health Score (`/insights`) | **LIVE** | Stock readiness + expiry exposure only; explicitly marked provisional when data is incomplete |
 | Public QR Store Catalogue (`/store/[slug]`) | **LIVE** | Sanitised read-only catalogue (shop info, `₹` prices, availability status only) |
 | Minimal Customer Khata (`/khata`) | **LIVE** | Store-scoped `CREDIT_GIVEN` + `PAYMENT_RECEIVED`, derived balance, overpayment rejection |

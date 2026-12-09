@@ -16,7 +16,7 @@ test("unauthenticated visitor to /insights is redirected to /login", async ({
   await expect(page).toHaveURL(/\/login/);
 });
 
-test.describe("Authenticated Insights & Sanchal Saathi journey", () => {
+test.describe("Authenticated Insights & Galla Saathi journey", () => {
   test.skip(
     !hasAuthEnv,
     "Requires PLAYWRIGHT_TEST_EMAIL, PLAYWRIGHT_TEST_PASSWORD, and Supabase env vars.",
@@ -34,8 +34,8 @@ test.describe("Authenticated Insights & Sanchal Saathi journey", () => {
     await page.goto("/insights");
     await expect(page.getByText(/Store Health Score/i)).toBeVisible();
 
-    await page.getByLabel(/Sanchal Saathi/i).fill("Aaj kitni sale hui?");
-    await page.getByRole("button", { name: /Ask Saathi/i }).click();
+    await page.getByLabel(/Galla Saathi/i).fill("Aaj kitni sale hui?");
+    await page.getByRole("main").getByRole("button", { name: /Ask Saathi/i }).click();
     await expect(page.getByText(/get_today_recorded_sales/i)).toBeVisible();
   });
 });

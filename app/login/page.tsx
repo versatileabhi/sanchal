@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { LoginForm } from "@/components/auth/login-form";
-import { AwningDivider, BrandLogo } from "@/components/ui";
+import { AwningDivider, BrandLogo, ThemeToggle } from "@/components/ui";
 import { getCurrentMerchantContext } from "@/features/auth/service";
 import { getRequestLanguage } from "@/lib/i18n/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/config";
@@ -48,6 +48,7 @@ export default function LoginPage({
           <Link href="/" className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron">
             <BrandLogo variant="full" showTagline />
           </Link>
+          <ThemeToggle />
         </div>
         <AwningDivider />
       </header>

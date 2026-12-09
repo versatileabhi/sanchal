@@ -17,15 +17,15 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "bg-saffron text-white shadow-xs hover:bg-saffron-hover focus-visible:ring-saffron",
+    "bg-saffron text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_14px_rgba(232,108,50,0.25)] hover:bg-saffron-hover focus-visible:ring-saffron",
   secondary:
-    "bg-forest text-white shadow-xs hover:bg-forest-hover focus-visible:ring-forest",
+    "border border-forest/30 bg-forest text-white shadow-xs hover:bg-forest-hover focus-visible:ring-forest",
   outline:
     "border border-border-strong bg-surface text-foreground hover:bg-sandstone focus-visible:ring-saffron",
   ghost:
-    "bg-transparent text-ink-secondary hover:bg-sandstone focus-visible:ring-saffron",
+    "bg-transparent text-ink-secondary hover:bg-sandstone hover:text-foreground focus-visible:ring-saffron",
   danger:
-    "bg-danger-status text-white shadow-xs hover:opacity-90 focus-visible:ring-danger-status",
+    "border border-danger-status/30 bg-danger-status text-white shadow-xs hover:opacity-90 focus-visible:ring-danger-status",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -45,7 +45,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors",
+        "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150 active:scale-[0.99]",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         "disabled:pointer-events-none disabled:opacity-50",
         variantClasses[variant],

@@ -1,4 +1,4 @@
-# Sanchal — API & Action Contracts Extract
+# GallaFlow — API & Action Contracts Extract
 
 > **Canonical source of truth:** [`Sanchal_Project_Blueprint.md`](../Sanchal_Project_Blueprint.md) (Section 10 & Section 8.1).  
 > All merchant routes authenticate via Supabase Auth session cookies, use a user-scoped Supabase client (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` + user JWT), and enforce store membership + role server-side.
