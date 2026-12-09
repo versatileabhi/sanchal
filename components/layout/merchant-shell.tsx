@@ -11,6 +11,7 @@ import {
   BrandLogo,
   LanguageSwitcher,
   ThemeToggle,
+  UserAvatar,
 } from "@/components/ui";
 import type { StoreRole } from "@/features/auth/types";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -181,24 +182,29 @@ export function MerchantShell({
           </Link>
 
           <div className="rounded-xl border border-sidebar-border bg-sidebar-card px-3.5 py-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 text-[11px] font-medium text-sidebar-muted">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-gf-pulse" />
-                {dict.dashboard.activeStoreLabel}
-              </span>
-              <span className="rounded-md border border-emerald-400/25 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#34D399]">
-                {role}
-              </span>
+            <div className="flex items-center gap-3">
+              <UserAvatar name={storeName} size="md" tone="sidebar" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-[11px] font-medium text-sidebar-muted">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-gf-pulse" />
+                    {dict.dashboard.activeStoreLabel}
+                  </span>
+                  <span className="rounded-md border border-emerald-400/25 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#34D399]">
+                    {role}
+                  </span>
+                </div>
+                {/* Store name remains untranslated per Blueprint Section 14.3 */}
+                <p className="mt-0.5 truncate font-[family-name:var(--font-display)] text-sm font-semibold text-sidebar-ink">
+                  {storeName}
+                </p>
+                {storeSlug ? (
+                  <p className="truncate font-mono text-[11px] text-sidebar-muted">
+                    /{storeSlug}
+                  </p>
+                ) : null}
+              </div>
             </div>
-            {/* Store name remains untranslated per Blueprint Section 14.3 */}
-            <p className="mt-1 truncate font-[family-name:var(--font-display)] text-sm font-semibold text-sidebar-ink">
-              {storeName}
-            </p>
-            {storeSlug ? (
-              <p className="truncate font-mono text-[11px] text-sidebar-muted">
-                /{storeSlug}
-              </p>
-            ) : null}
           </div>
 
           <CommandSearch routes={allRoutes} variant="sidebar" />
@@ -327,6 +333,7 @@ export function MerchantShell({
                 persistToProfile
                 label={dict.languageLabel}
               />
+              <UserAvatar name={storeName} size="sm" />
               <SignOutButton label={dict.nav.signOut} />
             </div>
           </div>

@@ -6,6 +6,7 @@ import {
   Badge,
   BrandLogo,
   LanguageSwitcher,
+  UserAvatar,
 } from "@/components/ui";
 import type { StoreRole } from "@/features/auth/types";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -56,14 +57,17 @@ export function MerchantHeader({
               <BrandLogo variant="compact" />
             </Link>
             <div className="hidden h-6 w-px bg-border-warm sm:block" />
-            <div className="flex items-baseline gap-2">
-              <span className="text-xs text-ink-muted">
-                {dict.dashboard.activeStoreLabel}
-              </span>
-              {/* Store name remains untranslated per Blueprint Section 14.3 */}
-              <span className="font-[family-name:var(--font-display)] text-sm font-semibold text-foreground sm:text-base">
-                {storeName}
-              </span>
+            <div className="flex items-center gap-2">
+              <UserAvatar name={storeName} size="sm" />
+              <div className="flex items-baseline gap-2">
+                <span className="text-xs text-ink-muted">
+                  {dict.dashboard.activeStoreLabel}
+                </span>
+                {/* Store name remains untranslated per Blueprint Section 14.3 */}
+                <span className="font-[family-name:var(--font-display)] text-sm font-semibold text-foreground sm:text-base">
+                  {storeName}
+                </span>
+              </div>
             </div>
           </div>
 

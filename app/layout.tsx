@@ -38,6 +38,13 @@ export const metadata: Metadata = {
   title: "GallaFlow — Retail OS for Neighbourhood Stores",
   description:
     "AI-first, vernacular-first dark telemetry operating system for Indian neighbourhood kirana stores.",
+  icons: {
+    icon: [
+      { url: "/brand/gallaflow-avatar.png", type: "image/png" },
+      { url: "/favicon.ico" },
+    ],
+    apple: "/brand/gallaflow-avatar.png",
+  },
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{var k="gallaflow_theme";var s=localStorage.getItem(k);var t=(s==="light"||s==="dark")?s:"light";var d=document.documentElement;d.dataset.theme=t;d.classList.toggle("dark",t==="dark");d.style.colorScheme=t;}catch(e){}})();`;
