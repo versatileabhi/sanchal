@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui";
 import { getCurrentMerchantContext } from "@/features/auth/service";
 import { listStoreCatalog } from "@/features/catalog/service";
 import { listCounterSales } from "@/features/counter-sales/service";
+import { listStoreClearanceOffers } from "@/features/health/expiry-rescue";
 import { listStoreCustomers } from "@/features/khata/service";
 import { createJudgeDemoSnapshot } from "@/lib/demo/judge-preset";
 import { isServerDemoRequested } from "@/lib/demo/server-mode";
@@ -37,10 +38,13 @@ async function QuickSaleContent({
       >
         <QuickSaleWorkspace
           storeId={demo.storeId}
+          storeName={demo.storeName}
+          upiVpa={demo.upiVpa}
           language={fallbackLang}
           initialProducts={demo.products}
           initialSales={demo.sales}
           initialCustomers={demo.customers}
+          initialClearanceOffers={demo.clearanceOffers}
           isDemoMode
         />
       </MerchantShell>
@@ -74,10 +78,11 @@ async function QuickSaleContent({
   );
   const { store, role } = context.activeStore;
 
-  const [{ products }, sales, customers] = await Promise.all([
+  const [{ products }, sales, customers, clearanceOffers] = await Promise.all([
     listStoreCatalog(supabase, store.id),
-    listCounterSales(supabase, store.id, { limit: 20 }),
+    listCounterSales(supabase, store.id, { limit: 40 }),
     listStoreCustomers(supabase, store.id),
+    listStoreClearanceOffers(supabase, store.id),
   ]);
 
   return (
@@ -91,10 +96,13 @@ async function QuickSaleContent({
     >
       <QuickSaleWorkspace
         storeId={store.id}
+        storeName={store.name}
+        upiVpa={store.upi_vpa ?? undefined}
         language={language}
         initialProducts={products}
         initialSales={sales}
         initialCustomers={customers}
+        initialClearanceOffers={clearanceOffers}
       />
     </MerchantShell>
   );

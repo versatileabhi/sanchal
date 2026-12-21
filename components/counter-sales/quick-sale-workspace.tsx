@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   useDeferredValue,
   useEffect,
@@ -27,12 +27,23 @@ import {
   DEMO_UPDATED_EVENT,
   emitDemoSnapshotUpdated,
 } from "@/components/layout/demo-mode-bar";
+import { SplitPaymentSheet } from "@/components/counter-sales/split-payment-sheet";
 import type { ProductCatalogItem } from "@/features/catalog/types";
 import { allocateFefoBatches } from "@/features/counter-sales/service";
+import {
+  fromPaise,
+  toPaise,
+  type NormalizedSplitAllocation,
+  type SplitPaymentAllocationInput,
+} from "@/features/counter-sales/split-pay";
 import type {
   CounterSalePaymentMode,
   CounterSaleWithItems,
 } from "@/features/counter-sales/types";
+import {
+  validateBatchClearanceEligibility,
+  type BatchClearanceOfferRecord,
+} from "@/features/health/expiry-rescue";
 import type { CustomerRecord, KhataEntryRecord } from "@/features/khata/types";
 import { DEMO_STORE_ID, DEMO_UPI_VPA } from "@/lib/demo/judge-preset";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -46,11 +57,13 @@ import {
   selectProductsWithQueue,
   selectSalesWithQueue,
   writeStoreSnapshot,
+  type QueuedCounterSaleLine,
   type ReceiptBreakdown,
 } from "@/lib/offline/store-cache";
 import {
   enqueueSyncMutation,
   flushSyncQueue,
+  isDemoSimulatedOffline,
   readSyncQueue,
   recordCheckoutLatencySample,
   subscribeSyncQueue,
@@ -61,22 +74,46 @@ import { formatBaseQuantity, formatINR } from "@/lib/utils/currency";
 
 export interface QuickSaleWorkspaceProps {
   storeId: string;
+  storeName?: string;
+  upiVpa?: string;
   language: SupportedLanguage;
   initialProducts: ProductCatalogItem[];
   initialSales: CounterSaleWithItems[];
   initialCustomers: CustomerRecord[];
+  initialClearanceOffers?: BatchClearanceOfferRecord[];
   isDemoMode?: boolean;
+}
+
+interface CartItemDraft {
+  productId: string;
+  quantityBaseUnits: number;
+  clearanceOfferId: string | null;
+  batchId: string | null;
 }
 
 interface SaleConfirmationDetails {
   saleNumber: string;
+  originalSubtotal: number;
+  clearanceDiscountTotal: number;
   grandTotal: number;
+  paymentMode: CounterSalePaymentMode;
   paymentStatus: string;
+  paymentAllocations: NormalizedSplitAllocation[];
   syncStatus: SyncQueueStatus;
   idempotentReplay: boolean;
   idempotencyKey: string;
+  itemsSummary: Array<{
+    productName: string;
+    quantityBaseUnits: number;
+    baseUnitLabel: string;
+    originalUnitPrice: number;
+    finalUnitPrice: number;
+    discountAmount: number;
+    lineTotal: number;
+  }>;
   khataReceipt?: {
     customerName: string;
+    customerPhone: string | null;
     breakdown: ReceiptBreakdown;
   };
   allocations: Array<{
@@ -89,13 +126,17 @@ interface SaleConfirmationDetails {
 
 export function QuickSaleWorkspace({
   storeId,
+  storeName = "GallaFlow Store",
+  upiVpa = DEMO_UPI_VPA,
   language,
   initialProducts,
   initialSales,
   initialCustomers,
+  initialClearanceOffers = [],
   isDemoMode = false,
 }: QuickSaleWorkspaceProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const dict = getDictionary(language);
   const demoActive = isDemoMode || storeId === DEMO_STORE_ID;
 
@@ -106,6 +147,9 @@ export function QuickSaleWorkspace({
   const [customers, setCustomers] =
     useState<CustomerRecord[]>(initialCustomers);
   const [baseKhataEntries, setBaseKhataEntries] = useState<KhataEntryRecord[]>([]);
+  const [clearanceOffers, setClearanceOffers] = useState<
+    BatchClearanceOfferRecord[]
+  >(initialClearanceOffers);
   const [queueItems, setQueueItems] = useState<SyncQueueItem[]>([]);
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -113,18 +157,37 @@ export function QuickSaleWorkspace({
   const [skuVisibleLimit, setSkuVisibleLimit] = useState(12);
   const [salesVisibleLimit, setSalesVisibleLimit] = useState(10);
 
+  const initialClearanceProd = searchParams?.get("clearanceProductId") ?? null;
+  const initialClearanceBatch = searchParams?.get("clearanceBatchId") ?? null;
+  const initialClearanceOffer = searchParams?.get("clearanceOfferId") ?? null;
+
   const [selectedProductId, setSelectedProductId] = useState<string>(
-    initialProducts.find((p) => p.quantityAvailableBaseUnits > 0)?.id ??
-      initialProducts[0]?.id ??
+    initialClearanceProd ||
+      initialProducts.find((p) => p.quantityAvailableBaseUnits > 0)?.id ||
+      initialProducts[0]?.id ||
       "",
   );
   const [quantity, setQuantity] = useState<string>("1");
+  const [useClearanceOffer, setUseClearanceOffer] = useState<boolean>(
+    Boolean(initialClearanceProd && initialClearanceOffer),
+  );
+  const [selectedBatchId, setSelectedBatchId] = useState<string | null>(
+    initialClearanceBatch,
+  );
+  const [cartItems, setCartItems] = useState<CartItemDraft[]>([]);
+
   const [paymentMode, setPaymentMode] =
     useState<CounterSalePaymentMode>("CASH");
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>(
     initialCustomers[0]?.id ?? "",
   );
   const [upiMarkedReceived, setUpiMarkedReceived] = useState(false);
+  const [splitSheetOpen, setSplitSheetOpen] = useState(false);
+  const [splitPresetAmounts, setSplitPresetAmounts] = useState<{
+    cashPaise?: number;
+    upiPaise?: number;
+    khataPaise?: number;
+  }>({});
 
   const idempotencyKeyRef = useRef<string | null>(null);
   const inFlightKeyRef = useRef<string | null>(null);
@@ -132,7 +195,9 @@ export function QuickSaleWorkspace({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [confirmation, setConfirmation] =
     useState<SaleConfirmationDetails | null>(null);
+  const [copiedReceipt, setCopiedReceipt] = useState(false);
 
+  // Instant hydration from local IndexedDB/localStorage snapshot
   useEffect(() => {
     let active = true;
     const syncCache = async () => {
@@ -146,6 +211,7 @@ export function QuickSaleWorkspace({
         setBaseSales(snap.sales);
         setCustomers(snap.customers);
         setBaseKhataEntries(snap.khataEntries);
+        setClearanceOffers(snap.clearanceOffers ?? []);
         setSelectedProductId((prev) =>
           snap.products.some((p) => p.id === prev)
             ? prev
@@ -160,9 +226,9 @@ export function QuickSaleWorkspace({
         const nowIso = new Date().toISOString();
         await writeStoreSnapshot({
           storeId,
-          storeName: "Store",
+          storeName,
           storeSlug: "",
-          upiVpa: DEMO_UPI_VPA,
+          upiVpa,
           products: initialProducts,
           categories: [],
           customers: initialCustomers,
@@ -171,6 +237,7 @@ export function QuickSaleWorkspace({
           ledger: [],
           invoices: [],
           invoiceDetails: {},
+          clearanceOffers: initialClearanceOffers,
           updatedAtIso: nowIso,
           demoMode: false,
           demoResetCount: 0,
@@ -194,7 +261,7 @@ export function QuickSaleWorkspace({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeId, demoActive]);
 
-  // Single-source selectors over (base + unverified queued deltas)
+  // Single-source selectors over (base + un-synced queued deltas)
   const products = useMemo(
     () =>
       selectProductsWithQueue({
@@ -213,6 +280,16 @@ export function QuickSaleWorkspace({
       }),
     [baseSales, queueItems],
   );
+
+  const activeOfferByProductId = useMemo(() => {
+    const map = new Map<string, BatchClearanceOfferRecord>();
+    for (const offer of clearanceOffers) {
+      if (offer.status === "ACTIVE") {
+        map.set(offer.product_id, offer);
+      }
+    }
+    return map;
+  }, [clearanceOffers]);
 
   const filteredProducts = useMemo(() => {
     const needle = deferredSearch.trim().toLowerCase();
@@ -240,41 +317,212 @@ export function QuickSaleWorkspace({
     [products, selectedProductId],
   );
 
+  const selectedProductOffer = useMemo(() => {
+    if (!selectedProduct) return null;
+    const offer = activeOfferByProductId.get(selectedProduct.id);
+    if (!offer) return null;
+    const batch = selectedProduct.batches.find((b) => b.id === offer.batch_id);
+    if (!batch || batch.status !== "ACTIVE" || batch.quantity_on_hand <= 0) {
+      return null;
+    }
+    return { offer, batch };
+  }, [selectedProduct, activeOfferByProductId]);
+
+  const customerBalancesMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const c of customers) {
+      map.set(
+        c.id,
+        selectCustomerKhataWithQueue({
+          customer: c,
+          baseEntries: baseKhataEntries,
+          queueItems,
+        }).derivedBalance,
+      );
+    }
+    return map;
+  }, [customers, baseKhataEntries, queueItems]);
+
   const selectedCustomer = useMemo(
     () => customers.find((c) => c.id === selectedCustomerId) ?? null,
     [customers, selectedCustomerId],
   );
 
-  const selectedCustomerKhata = useMemo(() => {
-    if (!selectedCustomer) return null;
-    return selectCustomerKhataWithQueue({
-      customer: selectedCustomer,
-      baseEntries: baseKhataEntries,
-      queueItems,
-    });
-  }, [selectedCustomer, baseKhataEntries, queueItems]);
-
   const parsedQty = Number(quantity);
   const isValidQty = Number.isFinite(parsedQty) && parsedQty > 0;
-  const computedTotal =
-    selectedProduct && isValidQty
-      ? Number((selectedProduct.selling_price * parsedQty).toFixed(2))
-      : 0;
+
+  // Build effective checkout lines: either explicit multi-item cart OR current selected product + qty
+  const effectiveDraftLines = useMemo<CartItemDraft[]>(() => {
+    if (cartItems.length > 0) return cartItems;
+    if (!selectedProduct || !isValidQty) return [];
+    const activeOffer = useClearanceOffer ? selectedProductOffer : null;
+    return [
+      {
+        productId: selectedProduct.id,
+        quantityBaseUnits: parsedQty,
+        clearanceOfferId: activeOffer?.offer.id ?? null,
+        batchId:
+          activeOffer?.batch.id ??
+          (selectedBatchId &&
+          selectedProduct.batches.some((b) => b.id === selectedBatchId)
+            ? selectedBatchId
+            : null),
+      },
+    ];
+  }, [
+    cartItems,
+    selectedProduct,
+    isValidQty,
+    parsedQty,
+    useClearanceOffer,
+    selectedProductOffer,
+    selectedBatchId,
+  ]);
+
+  const resolvedBillTotals = useMemo(() => {
+    let originalPaise = 0;
+    let finalPaise = 0;
+    const lines: QueuedCounterSaleLine[] = [];
+
+    for (const draft of effectiveDraftLines) {
+      const product = products.find((p) => p.id === draft.productId);
+      if (!product) continue;
+
+      let unitPrice = product.selling_price;
+      let discountPerUnit = 0;
+
+      if (draft.clearanceOfferId) {
+        const offer = clearanceOffers.find(
+          (o) => o.id === draft.clearanceOfferId,
+        );
+        const batch = product.batches.find(
+          (b) => b.id === (draft.batchId ?? offer?.batch_id),
+        );
+        const check = validateBatchClearanceEligibility({
+          product,
+          batch,
+          offer,
+          requestedQuantityBaseUnits: draft.quantityBaseUnits,
+        });
+        if (check.eligible) {
+          unitPrice = check.finalUnitPrice;
+          discountPerUnit = check.discountPerUnit;
+        }
+      }
+
+      const lineOrigPaise = toPaise(
+        product.selling_price * draft.quantityBaseUnits,
+      );
+      const lineFinalPaise = toPaise(unitPrice * draft.quantityBaseUnits);
+      originalPaise += lineOrigPaise;
+      finalPaise += lineFinalPaise;
+
+      lines.push({
+        productId: product.id,
+        productName: product.name,
+        baseUnitLabel: product.base_unit_label,
+        unitPrice,
+        originalUnitPrice: product.selling_price,
+        discountPerUnit,
+        quantityBaseUnits: draft.quantityBaseUnits,
+        clearanceOfferId: draft.clearanceOfferId,
+        batchId: draft.batchId,
+      });
+    }
+
+    return {
+      lines,
+      originalSubtotalPaise: originalPaise,
+      grandTotalPaise: finalPaise,
+      clearanceDiscountPaise: Math.max(0, originalPaise - finalPaise),
+    };
+  }, [effectiveDraftLines, products, clearanceOffers]);
+
+  const computedTotal = fromPaise(resolvedBillTotals.grandTotalPaise);
 
   const upiDeepLink = useMemo(() => {
     if (paymentMode !== "UPI" || computedTotal <= 0) return null;
     const params = new URLSearchParams({
-      pa: DEMO_UPI_VPA,
-      pn: "GallaFlow Store",
+      pa: upiVpa,
+      pn: storeName,
       am: computedTotal.toFixed(2),
       cu: "INR",
       tn: selectedProduct ? `Bill ${selectedProduct.name}` : "Counter Bill",
     });
     return `upi://pay?${params.toString()}`;
-  }, [paymentMode, computedTotal, selectedProduct]);
+  }, [paymentMode, computedTotal, selectedProduct, upiVpa, storeName]);
 
   function resetDraftKey() {
     idempotencyKeyRef.current = crypto.randomUUID();
+  }
+
+  function addSelectedToCart() {
+    if (!selectedProduct || !isValidQty) return;
+    setErrorMessage(null);
+    const activeOffer = useClearanceOffer ? selectedProductOffer : null;
+    setCartItems((prev) => {
+      const existingIdx = prev.findIndex(
+        (c) =>
+          c.productId === selectedProduct.id &&
+          c.clearanceOfferId === (activeOffer?.offer.id ?? null),
+      );
+      if (existingIdx >= 0) {
+        const next = [...prev];
+        next[existingIdx] = {
+          ...next[existingIdx],
+          quantityBaseUnits: Number(
+            (next[existingIdx].quantityBaseUnits + parsedQty).toFixed(3),
+          ),
+        };
+        return next;
+      }
+      return [
+        ...prev,
+        {
+          productId: selectedProduct.id,
+          quantityBaseUnits: parsedQty,
+          clearanceOfferId: activeOffer?.offer.id ?? null,
+          batchId: activeOffer?.batch.id ?? null,
+        },
+      ];
+    });
+    setQuantity("1");
+    resetDraftKey();
+  }
+
+  function load850SplitPayDemoPreset() {
+    setErrorMessage(null);
+    setConfirmation(null);
+    // 4 × Fortune Oil (₹150 = ₹600) + 2 × Wada Kolam Rice (₹75 = ₹150) + 4 × Parle-G (₹25 = ₹100) = ₹850.00
+    setCartItems([
+      {
+        productId: "sku-fortune-oil-1l",
+        quantityBaseUnits: 4,
+        clearanceOfferId: null,
+        batchId: null,
+      },
+      {
+        productId: "sku-kolam-rice-1kg",
+        quantityBaseUnits: 2,
+        clearanceOfferId: null,
+        batchId: null,
+      },
+      {
+        productId: "sku-parle-g-250",
+        quantityBaseUnits: 4,
+        clearanceOfferId: null,
+        batchId: null,
+      },
+    ]);
+    setSelectedCustomerId("cust-ramesh-patil");
+    setPaymentMode("SPLIT");
+    setSplitPresetAmounts({
+      cashPaise: 30000,
+      upiPaise: 40000,
+      khataPaise: 15000,
+    });
+    setSplitSheetOpen(true);
+    resetDraftKey();
   }
 
   async function refreshOnlineData() {
@@ -309,30 +557,73 @@ export function QuickSaleWorkspace({
     router.refresh();
   }
 
-  async function handleConfirmSale(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function executeCounterSaleSubmit(options: {
+    mode: CounterSalePaymentMode;
+    splitAllocations?: SplitPaymentAllocationInput[];
+    customerIdOverride?: string | null;
+  }) {
     const tapStart = performance.now();
     setErrorMessage(null);
     setConfirmation(null);
 
-    if (!selectedProduct) {
-      setErrorMessage("Select a product to sell.");
+    if (resolvedBillTotals.lines.length === 0) {
+      setErrorMessage("Select at least one product and quantity > 0.");
       return;
     }
-    if (!isValidQty) {
-      setErrorMessage("Enter a quantity greater than zero.");
-      return;
+
+    // Revalidate stock & batch clearance eligibility before enqueueing
+    const allAllocPreviews: SaleConfirmationDetails["allocations"] = [];
+    for (const line of resolvedBillTotals.lines) {
+      const product = products.find((p) => p.id === line.productId);
+      if (!product) {
+        setErrorMessage(`Product ${line.productName} not found.`);
+        return;
+      }
+      if (line.clearanceOfferId) {
+        const offer = clearanceOffers.find(
+          (o) => o.id === line.clearanceOfferId,
+        );
+        const batch = product.batches.find(
+          (b) => b.id === (line.batchId ?? offer?.batch_id),
+        );
+        const check = validateBatchClearanceEligibility({
+          product,
+          batch,
+          offer,
+          requestedQuantityBaseUnits: line.quantityBaseUnits,
+        });
+        if (!check.eligible) {
+          setErrorMessage(
+            check.reason ?? "Clearance batch is no longer eligible for sale.",
+          );
+          return;
+        }
+      }
+      const targetBatches = line.batchId
+        ? product.batches.filter((b) => b.id === line.batchId)
+        : product.batches;
+      try {
+        const steps = allocateFefoBatches(targetBatches, line.quantityBaseUnits);
+        allAllocPreviews.push(...steps);
+      } catch {
+        setErrorMessage(
+          `Insufficient eligible stock for ${product.name} (${formatBaseQuantity(
+            product.quantityAvailableBaseUnits,
+            product.base_unit_label,
+          )} available).`,
+        );
+        return;
+      }
     }
-    if (parsedQty > selectedProduct.quantityAvailableBaseUnits) {
-      setErrorMessage(
-        `Insufficient stock: only ${formatBaseQuantity(
-          selectedProduct.quantityAvailableBaseUnits,
-          selectedProduct.base_unit_label,
-        )} available.`,
-      );
-      return;
-    }
-    if (paymentMode === "KHATA" && !selectedCustomerId) {
+
+    const effectiveCustomerId =
+      options.customerIdOverride !== undefined
+        ? options.customerIdOverride
+        : options.mode === "KHATA"
+          ? selectedCustomerId
+          : null;
+
+    if (options.mode === "KHATA" && !effectiveCustomerId) {
       setErrorMessage("Select a same-store customer for Khata credit sales.");
       return;
     }
@@ -341,7 +632,6 @@ export function QuickSaleWorkspace({
       idempotencyKeyRef.current ??
       (idempotencyKeyRef.current = crypto.randomUUID());
 
-    // Double-tap guard on same in-flight idempotency_key
     if (inFlightKeyRef.current === activeKey || isSubmitting) {
       return;
     }
@@ -349,26 +639,44 @@ export function QuickSaleWorkspace({
     setIsSubmitting(true);
 
     try {
-      const fefoPreview = allocateFefoBatches(selectedProduct.batches, parsedQty);
+      const firstLine = resolvedBillTotals.lines[0];
       const saleNumber = `GF-${demoActive ? "DEMO" : "POS"}-${Math.floor(
         100 + Math.random() * 900,
       )}`;
 
-      const prevBalance = selectedCustomerKhata?.derivedBalance ?? 0;
+      const khataShareRupees =
+        options.mode === "KHATA"
+          ? computedTotal
+          : options.mode === "SPLIT"
+            ? fromPaise(
+                options.splitAllocations?.find((a) => a.paymentMode === "KHATA")
+                  ?.amountPaise ?? 0,
+              )
+            : 0;
+
+      const targetCustomer = effectiveCustomerId
+        ? customers.find((c) => c.id === effectiveCustomerId) ?? null
+        : null;
+      const prevBalance = effectiveCustomerId
+        ? (customerBalancesMap.get(effectiveCustomerId) ?? 0)
+        : 0;
+
       const queuedPayload = {
-        productId: selectedProduct.id,
-        productName: selectedProduct.name,
-        baseUnitLabel: selectedProduct.base_unit_label,
-        unitPrice: selectedProduct.selling_price,
-        quantityBaseUnits: parsedQty,
-        paymentMode,
-        upiMarkedReceived: paymentMode === "UPI" ? upiMarkedReceived : false,
-        customerId: paymentMode === "KHATA" ? selectedCustomerId : null,
-        customerName: selectedCustomer?.display_name ?? null,
+        items: resolvedBillTotals.lines,
+        productId: firstLine.productId,
+        productName: firstLine.productName,
+        baseUnitLabel: firstLine.baseUnitLabel,
+        unitPrice: firstLine.unitPrice,
+        quantityBaseUnits: firstLine.quantityBaseUnits,
+        paymentMode: options.mode,
+        upiMarkedReceived: options.mode === "UPI" ? upiMarkedReceived : false,
+        paymentAllocations: options.splitAllocations,
+        grandTotalPaise: resolvedBillTotals.grandTotalPaise,
+        customerId: effectiveCustomerId,
+        customerName: targetCustomer?.display_name ?? null,
         saleNumber,
       };
 
-      // 1. Optimistic local queue write ("Saved Offline") with idempotency_key
       const enqueued = enqueueSyncMutation({
         storeId,
         kind: "COUNTER_SALE",
@@ -376,20 +684,36 @@ export function QuickSaleWorkspace({
         idempotencyKey: activeKey,
       });
 
+      recordCheckoutLatencySample(storeId, performance.now() - tapStart);
+
       const khataReceipt =
-        paymentMode === "KHATA" && selectedCustomer
+        khataShareRupees > 0 && targetCustomer
           ? {
-              customerName: selectedCustomer.display_name,
+              customerName: targetCustomer.display_name,
+              customerPhone: targetCustomer.phone,
               breakdown: deriveReceiptBreakdown({
                 previousBalance: prevBalance,
-                deltaAmount: computedTotal,
+                deltaAmount: khataShareRupees,
                 entryType: "CREDIT_GIVEN",
               }),
             }
           : undefined;
 
-      // Immediate optimistic confirmation + INP latency sample
-      recordCheckoutLatencySample(storeId, performance.now() - tapStart);
+      const itemsSummary = resolvedBillTotals.lines.map((l) => ({
+        productName: l.productName,
+        quantityBaseUnits: l.quantityBaseUnits,
+        baseUnitLabel: l.baseUnitLabel,
+        originalUnitPrice: l.originalUnitPrice ?? l.unitPrice,
+        finalUnitPrice: l.unitPrice,
+        discountAmount: Number(
+          ((l.discountPerUnit ?? 0) * l.quantityBaseUnits).toFixed(2),
+        ),
+        lineTotal: Number((l.unitPrice * l.quantityBaseUnits).toFixed(2)),
+      }));
+
+      const simulatedOffline = demoActive && isDemoSimulatedOffline(storeId);
+      const browserOffline =
+        typeof navigator !== "undefined" && !navigator.onLine;
 
       if (demoActive) {
         const snap = await ensureJudgeDemoSnapshot();
@@ -398,87 +722,128 @@ export function QuickSaleWorkspace({
           idempotencyKey: activeKey,
         });
         await writeStoreSnapshot(applied.snapshot);
-        const flushed = await flushSyncQueue(
-          storeId,
-          async () => ({ ok: true, statusCode: 200 }),
-          activeKey,
-        );
-        const syncedItem = flushed.find((i) => i.idempotency_key === activeKey);
+
+        let syncStatus: SyncQueueStatus = "Saved Offline";
+        if (!simulatedOffline && !browserOffline) {
+          const flushed = await flushSyncQueue(
+            storeId,
+            async () => ({ ok: true, statusCode: 200 }),
+            activeKey,
+          );
+          const syncedItem = flushed.find(
+            (i) => i.idempotency_key === activeKey,
+          );
+          syncStatus = syncedItem?.status ?? "Synced";
+        }
+
         setBaseProducts(applied.snapshot.products);
         setBaseSales(applied.snapshot.sales);
         setBaseKhataEntries(applied.snapshot.khataEntries);
+        setClearanceOffers(applied.snapshot.clearanceOffers ?? []);
         emitDemoSnapshotUpdated();
 
         setConfirmation({
           saleNumber: applied.sale.sale_number,
+          originalSubtotal: fromPaise(resolvedBillTotals.originalSubtotalPaise),
+          clearanceDiscountTotal: fromPaise(
+            resolvedBillTotals.clearanceDiscountPaise,
+          ),
           grandTotal: applied.sale.grand_total,
+          paymentMode: applied.sale.payment_mode,
           paymentStatus: applied.sale.payment_status,
-          syncStatus: syncedItem?.status ?? "Verified",
+          paymentAllocations: applied.sale.payment_allocations ?? [],
+          syncStatus,
           idempotentReplay: applied.idempotentReplay || enqueued.deduplicated,
           idempotencyKey: activeKey,
+          itemsSummary,
           khataReceipt,
           allocations: applied.allocations,
         });
+
         setQuantity("1");
+        setCartItems([]);
+        setUseClearanceOffer(false);
         setUpiMarkedReceived(false);
+        setSplitSheetOpen(false);
         resetDraftKey();
         return;
       }
 
-      if (typeof navigator !== "undefined" && !navigator.onLine) {
+      if (browserOffline) {
         setConfirmation({
           saleNumber,
+          originalSubtotal: fromPaise(resolvedBillTotals.originalSubtotalPaise),
+          clearanceDiscountTotal: fromPaise(
+            resolvedBillTotals.clearanceDiscountPaise,
+          ),
           grandTotal: computedTotal,
+          paymentMode: options.mode,
           paymentStatus:
-            paymentMode === "CASH"
+            options.mode === "CASH"
               ? "CASH_RECEIVED"
-              : paymentMode === "KHATA"
+              : options.mode === "KHATA"
                 ? "KHATA_RECORDED"
-                : upiMarkedReceived
+                : options.mode === "SPLIT"
                   ? "MERCHANT_MARKED_RECEIVED"
-                  : "INITIATED",
+                  : upiMarkedReceived
+                    ? "MERCHANT_MARKED_RECEIVED"
+                    : "INITIATED",
+          paymentAllocations: [],
           syncStatus: "Saved Offline",
           idempotentReplay: enqueued.deduplicated,
           idempotencyKey: activeKey,
+          itemsSummary,
           khataReceipt,
-          allocations: fefoPreview,
+          allocations: allAllocPreviews,
         });
         setQuantity("1");
+        setCartItems([]);
+        setUseClearanceOffer(false);
         setUpiMarkedReceived(false);
+        setSplitSheetOpen(false);
         resetDraftKey();
         return;
       }
 
-      // Online live Supabase path through queue flush (deduplicates 409 / retries cleanly)
-      let serverResponseData: {
-        sale: { sale_number: string; grand_total: number; payment_status: string };
+      // Online Supabase path
+      interface ServerCounterSalePayload {
+        sale: {
+          sale_number: string;
+          grand_total: number;
+          payment_status: string;
+          payment_mode: CounterSalePaymentMode;
+          payment_allocations?: NormalizedSplitAllocation[];
+        };
         allocations: SaleConfirmationDetails["allocations"];
         idempotentReplay: boolean;
-      } | null = null;
+      }
+      let serverResponseData: ServerCounterSalePayload | null = null;
 
       const flushed = await flushSyncQueue(
         storeId,
-        async () => {
+        async (item) => {
           const response = await fetch(`/api/stores/${storeId}/counter-sales`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              items: [
-                {
-                  productId: selectedProduct.id,
-                  quantityBaseUnits: parsedQty,
-                },
-              ],
-              paymentMode,
-              upiMarkedReceived: paymentMode === "UPI" ? upiMarkedReceived : false,
-              customerId: paymentMode === "KHATA" ? selectedCustomerId : null,
+              items: resolvedBillTotals.lines.map((l) => ({
+                productId: l.productId,
+                quantityBaseUnits: l.quantityBaseUnits,
+                clearanceOfferId: l.clearanceOfferId ?? undefined,
+                batchId: l.batchId ?? undefined,
+              })),
+              paymentMode: options.mode,
+              upiMarkedReceived:
+                options.mode === "UPI" ? upiMarkedReceived : false,
+              paymentAllocations: options.splitAllocations,
+              customerId: effectiveCustomerId,
               discountTotal: 0,
               idempotencyKey: activeKey,
             }),
           });
           const payload = (await response.json().catch(() => null)) as {
             ok?: boolean;
-            data?: typeof serverResponseData;
+            data?: ServerCounterSalePayload;
             error?: { message?: string };
           } | null;
 
@@ -488,6 +853,10 @@ export function QuickSaleWorkspace({
               ok: true,
               statusCode: response.status,
               idempotentReplay: payload.data.idempotentReplay,
+              existingTransaction: {
+                idempotency_key: item.idempotency_key,
+                payloadFingerprint: item.payloadFingerprint,
+              },
             };
           }
           return {
@@ -501,19 +870,22 @@ export function QuickSaleWorkspace({
       );
 
       const finalItem = flushed.find((q) => q.idempotency_key === activeKey);
-      const resultData = serverResponseData as {
-        sale: { sale_number: string; grand_total: number; payment_status: string };
-        allocations: SaleConfirmationDetails["allocations"];
-        idempotentReplay: boolean;
-      } | null;
+      const resultData = serverResponseData as ServerCounterSalePayload | null;
       if (resultData) {
         setConfirmation({
           saleNumber: resultData.sale.sale_number,
+          originalSubtotal: fromPaise(resolvedBillTotals.originalSubtotalPaise),
+          clearanceDiscountTotal: fromPaise(
+            resolvedBillTotals.clearanceDiscountPaise,
+          ),
           grandTotal: Number(resultData.sale.grand_total),
+          paymentMode: resultData.sale.payment_mode ?? options.mode,
           paymentStatus: resultData.sale.payment_status,
-          syncStatus: finalItem?.status ?? "Verified",
+          paymentAllocations: resultData.sale.payment_allocations ?? [],
+          syncStatus: finalItem?.status ?? "Synced",
           idempotentReplay: resultData.idempotentReplay,
           idempotencyKey: activeKey,
+          itemsSummary,
           khataReceipt,
           allocations: resultData.allocations,
         });
@@ -521,35 +893,107 @@ export function QuickSaleWorkspace({
       } else {
         setConfirmation({
           saleNumber,
+          originalSubtotal: fromPaise(resolvedBillTotals.originalSubtotalPaise),
+          clearanceDiscountTotal: fromPaise(
+            resolvedBillTotals.clearanceDiscountPaise,
+          ),
           grandTotal: computedTotal,
+          paymentMode: options.mode,
           paymentStatus:
-            paymentMode === "CASH" ? "CASH_RECEIVED" : "KHATA_RECORDED",
+            options.mode === "CASH" ? "CASH_RECEIVED" : "KHATA_RECORDED",
+          paymentAllocations: [],
           syncStatus: finalItem?.status ?? "Saved Offline",
           idempotentReplay: false,
           idempotencyKey: activeKey,
+          itemsSummary,
           khataReceipt,
-          allocations: fefoPreview,
+          allocations: allAllocPreviews,
         });
       }
 
       setQuantity("1");
+      setCartItems([]);
+      setUseClearanceOffer(false);
       setUpiMarkedReceived(false);
+      setSplitSheetOpen(false);
       resetDraftKey();
-    } catch {
-      setErrorMessage("Unable to queue sale. Please retry safely.");
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "Unable to queue sale. Please retry safely.",
+      );
     } finally {
       inFlightKeyRef.current = null;
       setIsSubmitting(false);
     }
   }
 
+  async function handleConfirmSale(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (paymentMode === "SPLIT") {
+      setSplitSheetOpen(true);
+      return;
+    }
+    await executeCounterSaleSubmit({ mode: paymentMode });
+  }
+
+  function buildReceiptText(rec: SaleConfirmationDetails): string {
+    const lines = [
+      `*${storeName} — Bill ${rec.saleNumber}*`,
+      ...rec.itemsSummary.map((item) => {
+        const base = `${item.productName} × ${item.quantityBaseUnits} ${item.baseUnitLabel} = ${formatINR(item.lineTotal)}`;
+        return item.discountAmount > 0
+          ? `${base} (Saved ${formatINR(item.discountAmount)} Clearance)`
+          : base;
+      }),
+      rec.clearanceDiscountTotal > 0
+        ? `Original: ${formatINR(rec.originalSubtotal)} | Clearance Discount: -${formatINR(rec.clearanceDiscountTotal)}`
+        : "",
+      `*Grand Total: ${formatINR(rec.grandTotal)}*`,
+      rec.paymentAllocations.length > 0
+        ? `SplitPay: ${rec.paymentAllocations
+            .map((a) => `${a.paymentMode} ${formatINR(a.amount)}`)
+            .join(" + ")}`
+        : `Payment: ${rec.paymentMode} (${rec.paymentStatus})`,
+      rec.khataReceipt
+        ? `Khata (${rec.khataReceipt.customerName}): Prev ${formatINR(rec.khataReceipt.breakdown.previousBalance)} + Credit ${formatINR(rec.khataReceipt.breakdown.deltaAmount)} = *Running Total ${formatINR(rec.khataReceipt.breakdown.runningTotal)}*`
+        : "",
+    ].filter(Boolean);
+    return lines.join("\n");
+  }
+
+  function buildWhatsAppReceiptUrl(rec: SaleConfirmationDetails): string {
+    const text = encodeURIComponent(buildReceiptText(rec));
+    const digits =
+      rec.khataReceipt?.customerPhone?.replace(/\D/g, "") ?? "";
+    if (digits.length >= 10) {
+      const normalized = digits.length === 10 ? `91${digits}` : digits;
+      return `https://wa.me/${normalized}?text=${text}`;
+    }
+    return `https://wa.me/?text=${text}`;
+  }
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold text-foreground">
-          {dict.quickSale.title}
-        </h1>
-        <p className="text-sm text-ink-secondary">{dict.quickSale.subtitle}</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold text-foreground">
+            {dict.quickSale.title}
+          </h1>
+          <p className="text-sm text-ink-secondary">{dict.quickSale.subtitle}</p>
+        </div>
+
+        {demoActive ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={load850SplitPayDemoPreset}
+          >
+            Load ₹850 SplitPay Demo (Ramesh Patil)
+          </Button>
+        ) : null}
       </div>
 
       {products.length === 0 ? (
@@ -563,9 +1007,7 @@ export function QuickSaleWorkspace({
         </Alert>
       ) : null}
 
-      {errorMessage ? (
-        <Alert variant="danger">{errorMessage}</Alert>
-      ) : null}
+      {errorMessage ? <Alert variant="danger">{errorMessage}</Alert> : null}
 
       {confirmation ? (
         <Alert
@@ -578,16 +1020,38 @@ export function QuickSaleWorkspace({
               <span className="tabular-inr font-bold">
                 {formatINR(confirmation.grandTotal)}
               </span>{" "}
-              · Status: <code>{confirmation.paymentStatus}</code>
+              · Mode: <code>{confirmation.paymentMode}</code> · Status:{" "}
+              <code>{confirmation.paymentStatus}</code>
             </p>
             <Badge
               variant={
-                confirmation.syncStatus === "Verified" ? "forest" : "amber"
+                confirmation.syncStatus === "Synced" ? "forest" : "amber"
               }
             >
               {confirmation.syncStatus}
             </Badge>
           </div>
+
+          {confirmation.clearanceDiscountTotal > 0 ? (
+            <p className="mt-1 text-xs tabular-inr text-forest font-semibold">
+              Expiry Rescue Savings: Original{" "}
+              {formatINR(confirmation.originalSubtotal)} → Discount -
+              {formatINR(confirmation.clearanceDiscountTotal)} → Final{" "}
+              {formatINR(confirmation.grandTotal)}
+            </p>
+          ) : null}
+
+          {confirmation.paymentAllocations.length > 0 ? (
+            <div className="mt-2 flex flex-wrap gap-2 text-xs tabular-inr">
+              {confirmation.paymentAllocations.map((alloc) => (
+                <Badge key={alloc.paymentMode} variant="neutral">
+                  {alloc.paymentMode}: {formatINR(alloc.amount)} (
+                  {alloc.paymentStatus})
+                </Badge>
+              ))}
+            </div>
+          ) : null}
+
           {confirmation.khataReceipt ? (
             <div className="mt-2 border border-border-warm bg-surface p-2.5 text-xs space-y-1">
               <p className="font-semibold text-foreground">
@@ -601,7 +1065,7 @@ export function QuickSaleWorkspace({
                   )}
                 </span>
                 <span>
-                  + New Bill:{" "}
+                  + Credit Posted:{" "}
                   {formatINR(confirmation.khataReceipt.breakdown.deltaAmount)}
                 </span>
                 <span className="font-bold text-saffron-ink">
@@ -611,10 +1075,11 @@ export function QuickSaleWorkspace({
               </div>
             </div>
           ) : null}
+
           {confirmation.allocations.length > 0 ? (
             <ul className="mt-1.5 list-disc pl-5 text-xs">
-              {confirmation.allocations.map((step) => (
-                <li key={step.batchId}>
+              {confirmation.allocations.map((step, i) => (
+                <li key={`${step.batchId}-${i}`}>
                   FEFO deducted {step.quantityDeductedBaseUnits} from{" "}
                   <strong>{step.batchKind}</strong>
                   {step.expiryDate ? ` (exp ${step.expiryDate})` : " (no expiry)"}
@@ -622,6 +1087,31 @@ export function QuickSaleWorkspace({
               ))}
             </ul>
           ) : null}
+
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            <a
+              href={buildWhatsAppReceiptUrl(confirmation)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-8 items-center justify-center bg-forest px-3 py-1 text-xs font-semibold text-white hover:bg-forest-hover"
+            >
+              Share Receipt on WhatsApp →
+            </a>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={async () => {
+                await navigator.clipboard?.writeText(
+                  buildReceiptText(confirmation),
+                );
+                setCopiedReceipt(true);
+                setTimeout(() => setCopiedReceipt(false), 2000);
+              }}
+            >
+              {copiedReceipt ? "Copied!" : "Copy Breakdown"}
+            </Button>
+          </div>
         </Alert>
       ) : null}
 
@@ -649,6 +1139,7 @@ export function QuickSaleWorkspace({
               {visibleProducts.map((product) => {
                 const isSelected = product.id === selectedProductId;
                 const outOfStock = product.quantityAvailableBaseUnits <= 0;
+                const activeOffer = activeOfferByProductId.get(product.id);
                 const hasNearExpiry = product.batches.some(
                   (b) =>
                     b.status === "ACTIVE" &&
@@ -667,6 +1158,8 @@ export function QuickSaleWorkspace({
                     disabled={outOfStock}
                     onClick={() => {
                       setSelectedProductId(product.id);
+                      setUseClearanceOffer(Boolean(activeOffer));
+                      setSelectedBatchId(activeOffer?.batch_id ?? null);
                       setErrorMessage(null);
                       resetDraftKey();
                     }}
@@ -684,16 +1177,32 @@ export function QuickSaleWorkspace({
                       <span className="font-semibold text-foreground leading-snug">
                         {product.name}
                       </span>
-                      {hasNearExpiry ? (
-                        <Badge variant="amber" className="shrink-0 text-[10px]">
-                          FEFO
-                        </Badge>
-                      ) : null}
+                      <div className="flex gap-1 shrink-0">
+                        {activeOffer ? (
+                          <Badge variant="forest" className="text-[10px]">
+                            -{activeOffer.discount_percent}%
+                          </Badge>
+                        ) : null}
+                        {hasNearExpiry ? (
+                          <Badge variant="amber" className="text-[10px]">
+                            FEFO
+                          </Badge>
+                        ) : null}
+                      </div>
                     </div>
                     <div className="mt-2 flex w-full items-baseline justify-between gap-2 text-xs">
                       <span className="tabular-inr font-semibold text-saffron-hover">
-                        {formatINR(product.selling_price)} /{" "}
-                        {product.base_unit_label}
+                        {activeOffer ? (
+                          <>
+                            <span className="line-through text-ink-muted mr-1">
+                              {formatINR(product.selling_price)}
+                            </span>
+                            {formatINR(activeOffer.clearance_unit_price)}
+                          </>
+                        ) : (
+                          formatINR(product.selling_price)
+                        )}{" "}
+                        / {product.base_unit_label}
                       </span>
                       <span className="tabular-inr text-forest font-medium">
                         {formatBaseQuantity(
@@ -715,7 +1224,8 @@ export function QuickSaleWorkspace({
                 className="w-full"
                 onClick={() => setSkuVisibleLimit((prev) => prev + 12)}
               >
-                Show more SKUs ({filteredProducts.length - skuVisibleLimit} remaining)
+                Show more SKUs ({filteredProducts.length - skuVisibleLimit}{" "}
+                remaining)
               </Button>
             ) : null}
           </CardContent>
@@ -725,7 +1235,11 @@ export function QuickSaleWorkspace({
           <form onSubmit={handleConfirmSale}>
             <CardHeader>
               <CardTitle>
-                {selectedProduct ? selectedProduct.name : dict.quickSale.title}
+                {cartItems.length > 0
+                  ? `Counter Bill (${cartItems.length} items)`
+                  : selectedProduct
+                    ? selectedProduct.name
+                    : dict.quickSale.title}
               </CardTitle>
               <CardDescription className="tabular-inr">
                 {selectedProduct
@@ -738,6 +1252,43 @@ export function QuickSaleWorkspace({
             </CardHeader>
 
             <CardContent className="space-y-4">
+              {/* Optional Clearance Batch Offer Toggle */}
+              {selectedProductOffer ? (
+                <div className="border border-forest/40 bg-forest-soft/30 p-3 text-xs space-y-1.5">
+                  <label className="flex items-start gap-2 cursor-pointer font-semibold text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={useClearanceOffer}
+                      onChange={(e) => {
+                        setUseClearanceOffer(e.target.checked);
+                        setSelectedBatchId(
+                          e.target.checked
+                            ? selectedProductOffer.batch.id
+                            : null,
+                        );
+                        resetDraftKey();
+                      }}
+                      className="mt-0.5 h-4 w-4 accent-forest"
+                    />
+                    <span>
+                      Apply Expiry Rescue Batch ({selectedProductOffer.batch.batch_code ?? "Near-expiry"}):{" "}
+                      {selectedProductOffer.offer.discount_percent}% OFF →{" "}
+                      {formatINR(
+                        selectedProductOffer.offer.clearance_unit_price,
+                      )}
+                    </span>
+                  </label>
+                  <p className="text-[11px] text-ink-secondary pl-6">
+                    Valid on batch expiring {selectedProductOffer.batch.expiry_date} (
+                    {formatBaseQuantity(
+                      selectedProductOffer.batch.quantity_on_hand,
+                      selectedProduct?.base_unit_label ?? "unit",
+                    )}{" "}
+                    left).
+                  </p>
+                </div>
+              ) : null}
+
               <div className="space-y-1.5">
                 <Label htmlFor="qs-quantity">
                   {dict.quickSale.quantityLabel}
@@ -772,12 +1323,55 @@ export function QuickSaleWorkspace({
                       {step}
                     </Button>
                   ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="md"
+                    className="shrink-0"
+                    disabled={!selectedProduct || !isValidQty}
+                    onClick={addSelectedToCart}
+                  >
+                    + Bill
+                  </Button>
                 </div>
               </div>
 
+              {/* Multi-item Cart Preview when >0 items added */}
+              {cartItems.length > 0 ? (
+                <div className="border border-border-warm bg-sandstone/35 p-3 space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-foreground">
+                      Bill Items ({resolvedBillTotals.lines.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCartItems([])}
+                      className="text-[11px] font-semibold text-danger-ink hover:underline"
+                    >
+                      Clear Cart
+                    </button>
+                  </div>
+                  <div className="divide-y divide-border-warm/60">
+                    {resolvedBillTotals.lines.map((line, i) => (
+                      <div
+                        key={`${line.productId}-${i}`}
+                        className="flex items-center justify-between py-1.5 tabular-inr"
+                      >
+                        <span className="truncate pr-2 text-foreground">
+                          {line.productName} × {line.quantityBaseUnits}
+                        </span>
+                        <span className="font-semibold text-foreground shrink-0">
+                          {formatINR(line.unitPrice * line.quantityBaseUnits)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
               <div className="space-y-2">
                 <Label>{dict.quickSale.paymentModeLabel}</Label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <Button
                     type="button"
                     variant={paymentMode === "CASH" ? "primary" : "outline"}
@@ -798,6 +1392,17 @@ export function QuickSaleWorkspace({
                     onClick={() => setPaymentMode("KHATA")}
                   >
                     {dict.nav.khata}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={paymentMode === "SPLIT" ? "primary" : "outline"}
+                    onClick={() => {
+                      setPaymentMode("SPLIT");
+                      setSplitPresetAmounts({});
+                      setSplitSheetOpen(true);
+                    }}
+                  >
+                    {dict.splitPay.modeLabel}
                   </Button>
                 </div>
               </div>
@@ -837,17 +1442,19 @@ export function QuickSaleWorkspace({
                           </option>
                         ))}
                       </select>
-                      {selectedCustomerKhata ? (
+                      {selectedCustomer ? (
                         <p className="tabular-inr text-xs text-ink-secondary">
                           Current balance due:{" "}
                           <strong>
-                            {formatINR(selectedCustomerKhata.derivedBalance)}
+                            {formatINR(
+                              customerBalancesMap.get(selectedCustomer.id) ?? 0,
+                            )}
                           </strong>{" "}
                           → After bill:{" "}
                           <strong className="text-saffron-ink">
                             {formatINR(
-                              selectedCustomerKhata.derivedBalance +
-                                computedTotal,
+                              (customerBalancesMap.get(selectedCustomer.id) ??
+                                0) + computedTotal,
                             )}
                           </strong>
                         </p>
@@ -885,9 +1492,20 @@ export function QuickSaleWorkspace({
               ) : null}
 
               <div className="flex items-baseline justify-between rounded-none border border-border-strong bg-sandstone/45 px-4 py-3.5">
-                <span className="text-sm font-semibold text-ink-secondary">
-                  {dict.quickSale.totalLabel}
-                </span>
+                <div>
+                  <span className="block text-sm font-semibold text-ink-secondary">
+                    {dict.quickSale.totalLabel}
+                  </span>
+                  {resolvedBillTotals.clearanceDiscountPaise > 0 ? (
+                    <span className="tabular-inr text-[11px] font-semibold text-forest">
+                      Includes -
+                      {formatINR(
+                        fromPaise(resolvedBillTotals.clearanceDiscountPaise),
+                      )}{" "}
+                      clearance discount
+                    </span>
+                  ) : null}
+                </div>
                 <span className="tabular-inr font-[family-name:var(--font-display)] text-3xl font-bold text-foreground">
                   {formatINR(computedTotal)}
                 </span>
@@ -902,14 +1520,15 @@ export function QuickSaleWorkspace({
                 className="w-full"
                 disabled={
                   isSubmitting ||
-                  !selectedProduct ||
-                  selectedProduct.quantityAvailableBaseUnits <= 0 ||
+                  resolvedBillTotals.lines.length === 0 ||
                   (paymentMode === "KHATA" && !selectedCustomerId)
                 }
               >
                 {isSubmitting
                   ? dict.quickSale.confirmingCta
-                  : dict.quickSale.confirmCta}
+                  : paymentMode === "SPLIT"
+                    ? "Open SplitPay Sheet →"
+                    : dict.quickSale.confirmCta}
               </Button>
             </CardFooter>
           </form>
@@ -944,6 +1563,9 @@ export function QuickSaleWorkspace({
                       </span>
                       <Badge variant="saffron">{sale.payment_mode}</Badge>
                       <Badge variant="neutral">{sale.payment_status}</Badge>
+                      {(sale.clearance_discount_total ?? 0) > 0 ? (
+                        <Badge variant="forest">Clearance</Badge>
+                      ) : null}
                     </div>
                     <p className="text-xs text-ink-secondary">
                       {sale.items
@@ -956,6 +1578,14 @@ export function QuickSaleWorkspace({
                         )
                         .join(", ")}
                     </p>
+                    {sale.payment_allocations &&
+                    sale.payment_allocations.length > 0 ? (
+                      <p className="tabular-inr text-[11px] text-ink-muted">
+                        {sale.payment_allocations
+                          .map((a) => `${a.paymentMode} ${formatINR(a.amount)}`)
+                          .join(" + ")}
+                      </p>
+                    ) : null}
                   </div>
                   <div className="text-right">
                     <span className="tabular-inr font-[family-name:var(--font-display)] text-base font-bold text-foreground">
@@ -978,7 +1608,8 @@ export function QuickSaleWorkspace({
                     className="w-full"
                     onClick={() => setSalesVisibleLimit((prev) => prev + 10)}
                   >
-                    Show more sales ({sales.length - salesVisibleLimit} remaining)
+                    Show more sales ({sales.length - salesVisibleLimit}{" "}
+                    remaining)
                   </Button>
                 </div>
               ) : null}
@@ -986,6 +1617,33 @@ export function QuickSaleWorkspace({
           )}
         </CardContent>
       </Card>
+
+      {splitSheetOpen ? (
+        <SplitPaymentSheet
+          key={`${resolvedBillTotals.grandTotalPaise}-${splitPresetAmounts.cashPaise ?? "d"}-${splitPresetAmounts.upiPaise ?? "d"}-${splitPresetAmounts.khataPaise ?? "d"}`}
+          open={splitSheetOpen}
+          onClose={() => setSplitSheetOpen(false)}
+          language={language}
+          grandTotalPaise={resolvedBillTotals.grandTotalPaise}
+          customers={customers}
+          selectedCustomerId={selectedCustomerId}
+          onSelectCustomerId={setSelectedCustomerId}
+          customerBalancesMap={customerBalancesMap}
+          upiVpa={upiVpa}
+          storeName={storeName}
+          initialCashPaise={splitPresetAmounts.cashPaise}
+          initialUpiPaise={splitPresetAmounts.upiPaise}
+          initialKhataPaise={splitPresetAmounts.khataPaise}
+          isSubmitting={isSubmitting}
+          onConfirmSplit={async ({ allocations, customerId }) => {
+            await executeCounterSaleSubmit({
+              mode: "SPLIT",
+              splitAllocations: allocations,
+              customerIdOverride: customerId,
+            });
+          }}
+        />
+      ) : null}
     </div>
   );
 }

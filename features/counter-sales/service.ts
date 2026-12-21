@@ -172,7 +172,7 @@ export async function createCounterSale(
   }
 
   const input = parsed.data;
-  const { data, error } = await supabase.rpc("create_counter_sale", {
+  const rpcPayload: Record<string, unknown> = {
     p_store_id: storeId,
     p_items: input.items,
     p_payment_mode: input.paymentMode,
@@ -180,9 +180,17 @@ export async function createCounterSale(
       input.paymentMode === "UPI" ? Boolean(input.upiMarkedReceived) : false,
     p_discount_total: input.discountTotal ?? 0,
     p_customer_id:
-      input.paymentMode === "KHATA" ? (input.customerId ?? null) : null,
+      input.paymentMode === "KHATA" || input.paymentMode === "SPLIT"
+        ? (input.customerId ?? null)
+        : null,
     p_idempotency_key: input.idempotencyKey,
-  });
+  };
+
+  if (input.paymentMode === "SPLIT" && input.paymentAllocations) {
+    rpcPayload.p_payment_allocations = input.paymentAllocations;
+  }
+
+  const { data, error } = await supabase.rpc("create_counter_sale", rpcPayload);
 
   if (error) {
     const msg = error.message ?? "";
@@ -213,6 +221,27 @@ export async function createCounterSale(
         "PRODUCT_NOT_FOUND",
         "Selected product was not found or is inactive in this store.",
         404,
+      );
+    }
+    if (msg.includes("ALLOCATION_MISMATCH") || msg.includes("INVALID_SPLIT_ALLOCATIONS")) {
+      throw new CounterSaleServiceError(
+        "ALLOCATION_MISMATCH",
+        "SplitPay allocations must equal the bill total in paise.",
+        400,
+      );
+    }
+    if (msg.includes("UPI_CONFIRMATION_REQUIRED")) {
+      throw new CounterSaleServiceError(
+        "UPI_CONFIRMATION_REQUIRED",
+        "Mark UPI allocation received at counter before finalizing SplitPay.",
+        400,
+      );
+    }
+    if (msg.includes("CLEARANCE_OFFER_INVALID")) {
+      throw new CounterSaleServiceError(
+        "CLEARANCE_OFFER_INVALID",
+        "Selected batch clearance offer is no longer active or eligible.",
+        409,
       );
     }
     if (msg.includes("FORBIDDEN")) {
@@ -271,7 +300,7 @@ export async function listCounterSales(
   let query = supabase
     .from("counter_sales")
     .select(
-      "id, store_id, sale_number, status, subtotal, discount_total, grand_total, payment_mode, payment_status, customer_id, actor_profile_id, idempotency_key, created_at, counter_sale_items ( id, store_id, counter_sale_id, product_id, product_name_snapshot, base_unit_label_snapshot, quantity_base_units, unit_price_snapshot, line_total, created_at )",
+      "id, store_id, sale_number, status, subtotal, original_subtotal, clearance_discount_total, discount_total, grand_total, payment_mode, payment_status, payment_allocations, customer_id, actor_profile_id, idempotency_key, created_at, counter_sale_items ( id, store_id, counter_sale_id, product_id, product_name_snapshot, base_unit_label_snapshot, quantity_base_units, unit_price_snapshot, original_unit_price_snapshot, discount_amount, clearance_offer_id, batch_id, line_total, created_at )",
     )
     .eq("store_id", storeId)
     .order("created_at", { ascending: false })
@@ -299,10 +328,16 @@ export async function listCounterSales(
     sale_number: row.sale_number,
     status: row.status,
     subtotal: Number(row.subtotal),
+    original_subtotal:
+      row.original_subtotal != null ? Number(row.original_subtotal) : null,
+    clearance_discount_total: Number(row.clearance_discount_total ?? 0),
     discount_total: Number(row.discount_total),
     grand_total: Number(row.grand_total),
     payment_mode: row.payment_mode,
     payment_status: row.payment_status,
+    payment_allocations: Array.isArray(row.payment_allocations)
+      ? row.payment_allocations
+      : [],
     customer_id: row.customer_id,
     actor_profile_id: row.actor_profile_id,
     idempotency_key: row.idempotency_key,
@@ -311,6 +346,11 @@ export async function listCounterSales(
       ...item,
       quantity_base_units: Number(item.quantity_base_units),
       unit_price_snapshot: Number(item.unit_price_snapshot),
+      original_unit_price_snapshot:
+        item.original_unit_price_snapshot != null
+          ? Number(item.original_unit_price_snapshot)
+          : null,
+      discount_amount: Number(item.discount_amount ?? 0),
       line_total: Number(item.line_total),
     })),
   }));

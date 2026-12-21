@@ -1,6 +1,7 @@
 import type { BatchKind } from "@/features/inventory/types";
+import type { NormalizedSplitAllocation } from "@/features/counter-sales/split-pay";
 
-export type CounterSalePaymentMode = "CASH" | "UPI" | "KHATA";
+export type CounterSalePaymentMode = "CASH" | "UPI" | "KHATA" | "SPLIT";
 
 export type CounterSalePaymentStatus =
   | "CASH_RECEIVED"
@@ -16,10 +17,13 @@ export interface CounterSaleRecord {
   sale_number: string;
   status: "COMPLETED" | "VOIDED";
   subtotal: number;
+  original_subtotal?: number | null;
+  clearance_discount_total?: number;
   discount_total: number;
   grand_total: number;
-  payment_mode: CounterSalePaymentMode | "KHATA";
+  payment_mode: CounterSalePaymentMode;
   payment_status: CounterSalePaymentStatus;
+  payment_allocations?: NormalizedSplitAllocation[];
   customer_id: string | null;
   actor_profile_id: string;
   idempotency_key: string;
@@ -35,6 +39,10 @@ export interface CounterSaleItemRecord {
   base_unit_label_snapshot: string;
   quantity_base_units: number;
   unit_price_snapshot: number;
+  original_unit_price_snapshot?: number | null;
+  discount_amount?: number;
+  clearance_offer_id?: string | null;
+  batch_id?: string | null;
   line_total: number;
   created_at: string;
 }

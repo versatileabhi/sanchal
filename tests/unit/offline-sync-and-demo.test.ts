@@ -32,14 +32,14 @@ describe("Judge Demo preset & relative FEFO offsets", () => {
     expect(milk?.batches[0]?.expiry_date).toBe("2026-12-23");
     expect(butter?.batches[0]?.expiry_date).toBe("2026-12-26");
 
-    // FEFO must deduct from +2d near-expiry milk batch first before fresh batch
-    const fefo = allocateFefoBatches(milk!.batches, 14, "2026-12-21");
+    // FEFO must deduct from +2d near-expiry milk batch (14 packets) first before fresh batch
+    const fefo = allocateFefoBatches(milk!.batches, 16, "2026-12-21");
     expect(fefo).toEqual([
       {
         batchId: "batch-milk-near-2d",
         batchKind: "PURCHASE",
         expiryDate: "2026-12-23",
-        quantityDeductedBaseUnits: 12,
+        quantityDeductedBaseUnits: 14,
       },
       {
         batchId: "batch-milk-fresh",
@@ -74,11 +74,17 @@ describe("Idempotent offline sync queue, 409/timeout dedup & single-source selec
     expect(second.queue).toHaveLength(1);
   });
 
-  it("handles transient timeout retries with bounded jitter and resolves HTTP 409 replay as Verified", async () => {
+  it("handles transient timeout retries with bounded jitter and resolves verified HTTP 409 replay as Synced", async () => {
     const { queue } = enqueueQueueItemPure([], {
       storeId: DEMO_STORE_ID,
       kind: "COUNTER_SALE",
-      payload: { productId: "sku-amul-milk-500", quantityBaseUnits: 2 },
+      payload: {
+        productId: "sku-amul-milk-500",
+        unitPrice: 27,
+        quantityBaseUnits: 2,
+        paymentMode: "CASH",
+        customerId: "",
+      },
       idempotencyKey: "sale-retry-1",
       nowMs: 10_000,
     });
@@ -93,23 +99,33 @@ describe("Idempotent offline sync queue, 409/timeout dedup & single-source selec
     );
     expect(afterTimeout[0]?.status).toBe("Saved Offline");
     expect(afterTimeout[0]?.attemptCount).toBe(1);
-    expect(afterTimeout[0]?.nextRetryAtMs).toBe(10_000 + computeRetryDelayMs(1, 0.5));
+    expect(afterTimeout[0]?.nextRetryAtMs).toBe(
+      10_000 + computeRetryDelayMs(1, 0.5),
+    );
 
-    // Attempt 2: server returns 409 (already processed for same idempotency_key) -> Verified without duplicate write
+    // Attempt 2: server returns 409 with matching transaction proof -> Synced without duplicate write
     const after409 = await processQueueItemsPure(
       afterTimeout,
-      async () => ({ ok: false, statusCode: 409 }),
+      async (item) => ({
+        ok: false,
+        statusCode: 409,
+        existingTransaction: {
+          idempotency_key: item.idempotency_key,
+          payloadFingerprint: item.payloadFingerprint,
+          grandTotalPaise: 5400,
+        },
+      }),
       { nowMs: 20_000 },
     );
-    expect(after409[0]?.status).toBe("Verified");
+    expect(after409[0]?.status).toBe("Synced");
+    expect(after409[0]?.deduplicatedReplay).toBe(true);
     expect(after409[0]?.serverConfirmedAtIso).not.toBeNull();
   });
 
   it("never double-counts Khata or stock when queued item matches base ledger/sales by idempotency_key", () => {
     const demo = createJudgeDemoSnapshot(new Date("2026-12-21T10:00:00Z"));
-    const customer = demo.customers[0]!; // Ramesh Patil: 640 credit - 200 paid = 440 due
+    const customer = demo.customers[0]!; // Ramesh Patil: 820 credit - 200 paid = 620 due
 
-    // Enqueue a queued repayment of 100
     const { queue } = enqueueQueueItemPure([], {
       storeId: DEMO_STORE_ID,
       kind: "KHATA_PAYMENT",
@@ -128,10 +144,8 @@ describe("Idempotent offline sync queue, 409/timeout dedup & single-source selec
       baseEntries: demo.khataEntries,
       queueItems: queue,
     });
-    expect(optimisticSummary.derivedBalance).toBe(340);
+    expect(optimisticSummary.derivedBalance).toBe(520);
 
-    // Even if baseEntries ALSO contains the committed entry with the same idempotency_key before queue marks Verified,
-    // single-source selector deduplicates by idempotency_key and still produces 340 (never 240!).
     const applied = applyDemoKhataPayment(demo, {
       customerId: customer.id,
       customerName: customer.display_name,
@@ -145,9 +159,8 @@ describe("Idempotent offline sync queue, 409/timeout dedup & single-source selec
       baseEntries: applied.snapshot.khataEntries,
       queueItems: queue,
     });
-    expect(afterCommitSummary.derivedBalance).toBe(340);
+    expect(afterCommitSummary.derivedBalance).toBe(520);
 
-    // Same invariant for product stock + counter sale idempotency_key
     const saleQueue = enqueueQueueItemPure([], {
       storeId: DEMO_STORE_ID,
       kind: "COUNTER_SALE",
@@ -166,7 +179,7 @@ describe("Idempotent offline sync queue, 409/timeout dedup & single-source selec
     }).queue;
 
     const milkBefore = demo.products.find((p) => p.id === "sku-amul-milk-500")!;
-    expect(milkBefore.quantityAvailableBaseUnits).toBe(30);
+    expect(milkBefore.quantityAvailableBaseUnits).toBe(32);
 
     const optProducts = selectProductsWithQueue({
       baseProducts: demo.products,
@@ -175,7 +188,7 @@ describe("Idempotent offline sync queue, 409/timeout dedup & single-source selec
     });
     expect(
       optProducts.find((p) => p.id === "sku-amul-milk-500")?.quantityAvailableBaseUnits,
-    ).toBe(26);
+    ).toBe(28);
 
     const saleApplied = applyDemoCounterSale(demo, {
       productId: "sku-amul-milk-500",
@@ -196,19 +209,19 @@ describe("Idempotent offline sync queue, 409/timeout dedup & single-source selec
     });
     expect(
       dedupedProducts.find((p) => p.id === "sku-amul-milk-500")?.quantityAvailableBaseUnits,
-    ).toBe(26);
+    ).toBe(28);
   });
 
   it("computes receipt previous/delta/running totals and diagnostics p95 cleanly", () => {
     const receipt = deriveReceiptBreakdown({
-      previousBalance: 440,
+      previousBalance: 620,
       deltaAmount: 150,
       entryType: "PAYMENT_RECEIVED",
     });
     expect(receipt).toEqual({
-      previousBalance: 440,
+      previousBalance: 620,
       deltaAmount: 150,
-      runningTotal: 290,
+      runningTotal: 470,
     });
 
     const diag = computeDiagnosticsMetrics({
@@ -227,7 +240,6 @@ describe("NEEDS_REVIEW OCR gating & FEFO batch commit", () => {
     const invId = demo.invoices[0]!.id;
     const detail = demo.invoiceDetails[invId]!;
 
-    // Line 1 initially has units_per_purchase_unit = null -> must throw
     expect(() =>
       applyDemoInvoiceConfirm(demo, {
         invoiceId: invId,
@@ -253,7 +265,7 @@ describe("NEEDS_REVIEW OCR gating & FEFO batch commit", () => {
     const milk = committed.snapshot.products.find(
       (p) => p.id === "sku-amul-milk-500",
     );
-    expect(milk?.quantityAvailableBaseUnits).toBe(30 + 48);
+    expect(milk?.quantityAvailableBaseUnits).toBe(32 + 48);
   });
 });
 

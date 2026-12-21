@@ -189,6 +189,33 @@ export interface SanchalDictionary {
     emptyEntries: string;
     immutableRuleNote: string;
   };
+  splitPay: {
+    modeLabel: string;
+    sheetTitle: string;
+    sheetSubtitle: string;
+    remainingLabel: string;
+    upiConfirmLabel: string;
+    khataPrevLabel: string;
+    khataAfterLabel: string;
+    confirmSplitCta: string;
+  };
+  expiryRescue: {
+    title: string;
+    subtitle: string;
+    costAtRiskLabel: string;
+    projectedRecoveryLabel: string;
+    actualRevenueLabel: string;
+    approveOfferCta: string;
+    applyInSaleCta: string;
+    insufficientHistoryNote: string;
+  };
+  gallaTwin: {
+    title: string;
+    subtitle: string;
+    runChallengeCta: string;
+    simulatedOfflineLabel: string;
+    syncedLabel: string;
+  };
 }
 
 export const DICTIONARIES: Record<SupportedLanguage, SanchalDictionary> = {
@@ -397,6 +424,37 @@ export const DICTIONARIES: Record<SupportedLanguage, SanchalDictionary> = {
       immutableRuleNote:
         "Historical Khata entries cannot be edited or deleted. Repayments exceeding the balance due are rejected.",
     },
+    splitPay: {
+      modeLabel: "SplitPay",
+      sheetTitle: "SplitPay — Mixed Payment Checkout",
+      sheetSubtitle:
+        "Allocate exact Cash + UPI + Khata amounts in paise. Only Khata credit posts to customer ledger.",
+      remainingLabel: "Remaining to Allocate",
+      upiConfirmLabel:
+        "Merchant marked UPI allocation received (MERCHANT_MARKED_RECEIVED)",
+      khataPrevLabel: "Previous Khata",
+      khataAfterLabel: "Updated Khata",
+      confirmSplitCta: "Finalize SplitPay Sale",
+    },
+    expiryRescue: {
+      title: "Expiry Rescue — Smart Clearance Engine",
+      subtitle:
+        "Deterministic loss-prevention from live FEFO batches & historical sales velocity (no external AI guesses).",
+      costAtRiskLabel: "Stock Cost at Risk",
+      projectedRecoveryLabel: "Projected Recovery",
+      actualRevenueLabel: "Actual Clearance Revenue",
+      approveOfferCta: "Approve Batch Offer",
+      applyInSaleCta: "Sell at Clearance",
+      insufficientHistoryNote: "Insufficient sales history — conservative risk shown",
+    },
+    gallaTwin: {
+      title: "Galla Twin — Live Offline Integrity Proof",
+      subtitle:
+        "Real IndexedDB sync queue, bounded retry + jitter, strict 409 payload validation & reconciliation.",
+      runChallengeCta: "Run Offline Integrity Challenge",
+      simulatedOfflineLabel: "Simulated Offline Mode (Demo Only)",
+      syncedLabel: "Synced",
+    },
   },
   mr: {
     brandTagline: "प्रत्येक स्थानिक व्यवसायासाठी स्मार्ट प्रणाली",
@@ -602,6 +660,37 @@ export const DICTIONARIES: Record<SupportedLanguage, SanchalDictionary> = {
       immutableRuleNote:
         "जुन्या नोंदी बदलता किंवा हटवता येत नाहीत. बाकीपेक्षा जास्त रक्कम स्वीकारली जात नाही.",
     },
+    splitPay: {
+      modeLabel: "स्प्लिट पे (SplitPay)",
+      sheetTitle: "SplitPay — मिश्र पेमेंट बिल",
+      sheetSubtitle:
+        "रोख + UPI + उधार रक्कम अचूक पैसे स्वरूपात वाटा. फक्त उधार हिस्सा ग्राहकाच्या खात्यात जातो.",
+      remainingLabel: "शिल्लक वाटप",
+      upiConfirmLabel:
+        "दुकानदाराने UPI रक्कम मिळाल्याची पुष्टी केली (MERCHANT_MARKED_RECEIVED)",
+      khataPrevLabel: "मागील उधार",
+      khataAfterLabel: "नवीन उधार",
+      confirmSplitCta: "SplitPay बिल पक्के करा",
+    },
+    expiryRescue: {
+      title: "एक्सपायरी रेस्क्यू — स्मार्ट क्लिअरन्स",
+      subtitle:
+        "सक्रिय FEFO बॅच व विक्री वेगावर आधारित तोटा-बचाव गणना.",
+      costAtRiskLabel: "धोक्यातील स्टॉक किंमत",
+      projectedRecoveryLabel: "अपेक्षित वसुली",
+      actualRevenueLabel: "प्रत्यक्ष क्लिअरन्स विक्री",
+      approveOfferCta: "ऑफर मंजूर करा",
+      applyInSaleCta: "क्लिअरन्स दरात विका",
+      insufficientHistoryNote: "विक्री इतिहास अपुरा — सुरक्षित अंदाज",
+    },
+    gallaTwin: {
+      title: "गल्ला ट्विन — ऑफलाइन अखंडता पुरावा",
+      subtitle:
+        "खरी IndexedDB रांग, बाउंडेड रीट्राय व अचूक 409 पडताळणी.",
+      runChallengeCta: "ऑफलाइन अखंडता चाचणी चालवा",
+      simulatedOfflineLabel: "सिम्युलेटेड ऑफलाइन (फक्त डेमो)",
+      syncedLabel: "Synced",
+    },
   },
   hi: {
     brandTagline: "हर स्थानीय व्यवसाय के लिए स्मार्ट प्रणाली",
@@ -806,6 +895,37 @@ export const DICTIONARIES: Record<SupportedLanguage, SanchalDictionary> = {
       emptyEntries: "इस ग्राहक के लिए अभी कोई प्रविष्टि नहीं है।",
       immutableRuleNote:
         "पुरानी प्रविष्टियाँ बदली या हटाई नहीं जा सकतीं। बकाया से अधिक भुगतान स्वीकार नहीं किया जाता।",
+    },
+    splitPay: {
+      modeLabel: "SplitPay",
+      sheetTitle: "SplitPay — मिश्रित भुगतान",
+      sheetSubtitle:
+        "नकद + UPI + खाता राशि सटीक पैसे में बाँटें। केवल खाता हिस्सा ग्राहक खाते में जुड़ता है।",
+      remainingLabel: "बाकी आवंटन",
+      upiConfirmLabel:
+        "दुकानदार ने UPI राशि प्राप्त की पुष्टि की (MERCHANT_MARKED_RECEIVED)",
+      khataPrevLabel: "पिछला बकाया",
+      khataAfterLabel: "नया बकाया",
+      confirmSplitCta: "SplitPay बिल पक्का करें",
+    },
+    expiryRescue: {
+      title: "Expiry Rescue — स्मार्ट क्लियरेंस",
+      subtitle:
+        "लाइव FEFO बैच और बिक्री गति से नुकसान-रोकथाम गणना।",
+      costAtRiskLabel: "जोखिम स्टॉक लागत",
+      projectedRecoveryLabel: "अनुमानित रिकवरी",
+      actualRevenueLabel: "वास्तविक क्लियरेंस बिक्री",
+      approveOfferCta: "ऑफर स्वीकृत करें",
+      applyInSaleCta: "क्लियरेंस पर बेचें",
+      insufficientHistoryNote: "पर्याप्त बिक्री इतिहास नहीं — सुरक्षित अनुमान",
+    },
+    gallaTwin: {
+      title: "Galla Twin — ऑफ़लाइन अखंडता प्रमाण",
+      subtitle:
+        "असली IndexedDB कतार, बाउंडेड रीट्राई और सख्त 409 सत्यापन।",
+      runChallengeCta: "ऑफ़लाइन अखंडता चुनौती चलाएँ",
+      simulatedOfflineLabel: "सिम्युलेटेड ऑफ़लाइन (केवल डेमो)",
+      syncedLabel: "Synced",
     },
   },
 };

@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import { SaathiDrawer } from "@/components/copilot/saathi-drawer";
+import { ExpiryRescueCard } from "@/components/health/expiry-rescue-card";
+import type { ProductCatalogItem } from "@/features/catalog/types";
+import type { CounterSaleWithItems } from "@/features/counter-sales/types";
+import type { BatchClearanceOfferRecord } from "@/features/health/expiry-rescue";
 import {
   Alert,
   Badge,
@@ -20,14 +24,24 @@ import { formatBaseQuantity, formatINR } from "@/lib/utils/currency";
 
 export interface InsightsWorkspaceProps {
   storeId: string;
+  storeName?: string;
   language: SupportedLanguage;
   initialReport: StoreHealthReport;
+  initialProducts?: ProductCatalogItem[];
+  initialSales?: CounterSaleWithItems[];
+  initialClearanceOffers?: BatchClearanceOfferRecord[];
+  canApproveOffers?: boolean;
 }
 
 export function InsightsWorkspace({
   storeId,
+  storeName = "GallaFlow Store",
   language,
   initialReport,
+  initialProducts = [],
+  initialSales = [],
+  initialClearanceOffers = [],
+  canApproveOffers = true,
 }: InsightsWorkspaceProps) {
   const dict = getDictionary(language);
   const [report, setReport] = useState<StoreHealthReport>(initialReport);
@@ -304,6 +318,16 @@ export function InsightsWorkspace({
 
       {/* Inline Galla Saathi panel */}
       <SaathiDrawer storeId={storeId} language={language} mode="inline" />
+
+      <ExpiryRescueCard
+        storeId={storeId}
+        storeName={storeName}
+        language={language}
+        initialProducts={initialProducts}
+        initialSales={initialSales}
+        initialOffers={initialClearanceOffers}
+        canApproveOffers={canApproveOffers}
+      />
     </div>
   );
 }

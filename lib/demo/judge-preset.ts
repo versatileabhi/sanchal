@@ -1,5 +1,9 @@
 import type { CategoryRecord, ProductCatalogItem } from "@/features/catalog/types";
 import type { CounterSaleWithItems } from "@/features/counter-sales/types";
+import {
+  computeClearanceUnitPrice,
+  type BatchClearanceOfferRecord,
+} from "@/features/health/expiry-rescue";
 import type { InventoryBatchRecord, StockLedgerWithDetails } from "@/features/inventory/types";
 import type { CustomerRecord, KhataEntryRecord } from "@/features/khata/types";
 import type {
@@ -27,6 +31,7 @@ export interface StoreWorkspaceSnapshot {
   ledger: StockLedgerWithDetails[];
   invoices: PurchaseInvoiceRecord[];
   invoiceDetails: Record<string, InvoiceDetailResponse>;
+  clearanceOffers: BatchClearanceOfferRecord[];
   updatedAtIso: string;
   demoMode: boolean;
   demoResetCount: number;
@@ -96,10 +101,11 @@ interface SkuSeed {
 
 /**
  * Deterministic Judge Demo snapshot:
- * - 15 SKUs
- * - 2 near-expiry batches anchored to relative offsets (+2 days, +5 days)
- * - 3 Udhaar customers with append-only Khata entries
+ * - 15 SKUs (including exact ₹150 Fortune Oil & ₹75 Rice so ₹850 SplitPay preset works cleanly)
+ * - 2 actionable near-expiry batches anchored to relative offsets (+2 days, +5 days)
+ * - 3 Udhaar customers: Ramesh Patil = ₹620 previous balance (SplitPay ₹150 Khata -> ₹770)
  * - 1 sample NEEDS_REVIEW supplier invoice with low-confidence / missing conversion cells
+ * - 1 pre-approved sample clearance offer on +2d Amul Taaza Milk batch
  */
 export function createJudgeDemoSnapshot(
   anchorNow = new Date(),
@@ -176,7 +182,7 @@ export function createJudgeDemoSnapshot(
           id: "batch-milk-near-2d",
           productId: "sku-amul-milk-500",
           kind: "PURCHASE",
-          qty: 12,
+          qty: 14,
           expiryDate: expPlus2,
           receivedAt: addHoursIso(anchorNow, -48),
           cost: 24.5,
@@ -276,7 +282,7 @@ export function createJudgeDemoSnapshot(
       baseUnit: "pouch",
       purchaseUnit: "tin",
       factor: 16,
-      price: 148,
+      price: 150,
       mrp: 160,
       reorder: 8,
       aliases: [
@@ -306,7 +312,7 @@ export function createJudgeDemoSnapshot(
       baseUnit: "packet",
       purchaseUnit: "sack",
       factor: 25,
-      price: 28,
+      price: 25,
       mrp: 28,
       reorder: 10,
       aliases: [
@@ -321,7 +327,7 @@ export function createJudgeDemoSnapshot(
           qty: 28,
           expiryDate: null,
           receivedAt: addHoursIso(anchorNow, -200),
-          cost: 24,
+          cost: 22,
           mrp: 28,
           batchCode: null,
         }),
@@ -336,7 +342,7 @@ export function createJudgeDemoSnapshot(
       baseUnit: "kg",
       purchaseUnit: "bag",
       factor: 30,
-      price: 162,
+      price: 160,
       mrp: 175,
       reorder: 8,
       aliases: [
@@ -366,8 +372,8 @@ export function createJudgeDemoSnapshot(
       baseUnit: "packet",
       purchaseUnit: "box",
       factor: 24,
-      price: 14,
-      mrp: 14,
+      price: 15,
+      mrp: 15,
       reorder: 15,
       aliases: [
         { text: "मॅगी", lang: "mr" },
@@ -381,8 +387,8 @@ export function createJudgeDemoSnapshot(
           qty: 42,
           expiryDate: expPlus120,
           receivedAt: addHoursIso(anchorNow, -40),
-          cost: 11.8,
-          mrp: 14,
+          cost: 12,
+          mrp: 15,
           batchCode: "MG-26",
         }),
       ],
@@ -537,7 +543,7 @@ export function createJudgeDemoSnapshot(
       baseUnit: "kg",
       purchaseUnit: "sack",
       factor: 25,
-      price: 78,
+      price: 75,
       mrp: 85,
       reorder: 10,
       aliases: [
@@ -690,17 +696,18 @@ export function createJudgeDemoSnapshot(
     },
   ];
 
+  // Ramesh Patil: 820 credit - 200 repayment = ₹620 previous Khata balance
   const khataEntries: KhataEntryRecord[] = [
     {
       id: "khata-demo-1",
       store_id: DEMO_STORE_ID,
       customer_id: "cust-ramesh-patil",
       entry_type: "CREDIT_GIVEN",
-      amount: 640,
+      amount: 820,
       reference_order_id: null,
       reference_counter_sale_id: "sale-demo-3",
       payment_method: null,
-      note: "Monthly ration + Fortune Oil 1L",
+      note: "Monthly ration + Fortune Oil 1L + Rice",
       actor_profile_id: DEMO_ACTOR_ID,
       idempotency_key: "demo-khata-seed-1",
       created_at: addHoursIso(anchorNow, -46),
@@ -777,7 +784,7 @@ export function createJudgeDemoSnapshot(
       customer_id: null,
       actor_profile_id: DEMO_ACTOR_ID,
       idempotency_key: "demo-sale-seed-1",
-      created_at: addHoursIso(anchorNow, -3),
+      created_at: addHoursIso(anchorNow, -48),
       items: [
         {
           id: "sale-item-demo-1",
@@ -789,7 +796,7 @@ export function createJudgeDemoSnapshot(
           quantity_base_units: 5,
           unit_price_snapshot: 27,
           line_total: 135,
-          created_at: addHoursIso(anchorNow, -3),
+          created_at: addHoursIso(anchorNow, -48),
         },
       ],
     },
@@ -798,15 +805,15 @@ export function createJudgeDemoSnapshot(
       store_id: DEMO_STORE_ID,
       sale_number: "GF-DEMO-102",
       status: "COMPLETED",
-      subtotal: 176,
+      subtotal: 175,
       discount_total: 0,
-      grand_total: 176,
+      grand_total: 175,
       payment_mode: "UPI",
       payment_status: "MERCHANT_MARKED_RECEIVED",
       customer_id: null,
       actor_profile_id: DEMO_ACTOR_ID,
       idempotency_key: "demo-sale-seed-2",
-      created_at: addHoursIso(anchorNow, -2),
+      created_at: addHoursIso(anchorNow, -4),
       items: [
         {
           id: "sale-item-demo-2",
@@ -816,9 +823,9 @@ export function createJudgeDemoSnapshot(
           product_name_snapshot: "Fortune Sunlite Refined Oil 1L",
           base_unit_label_snapshot: "pouch",
           quantity_base_units: 1,
-          unit_price_snapshot: 148,
-          line_total: 148,
-          created_at: addHoursIso(anchorNow, -2),
+          unit_price_snapshot: 150,
+          line_total: 150,
+          created_at: addHoursIso(anchorNow, -4),
         },
         {
           id: "sale-item-demo-2b",
@@ -828,9 +835,9 @@ export function createJudgeDemoSnapshot(
           product_name_snapshot: "Tata Salt Iodised 1kg",
           base_unit_label_snapshot: "packet",
           quantity_base_units: 1,
-          unit_price_snapshot: 28,
-          line_total: 28,
-          created_at: addHoursIso(anchorNow, -2),
+          unit_price_snapshot: 25,
+          line_total: 25,
+          created_at: addHoursIso(anchorNow, -4),
         },
       ],
     },
@@ -839,9 +846,9 @@ export function createJudgeDemoSnapshot(
       store_id: DEMO_STORE_ID,
       sale_number: "GF-DEMO-103",
       status: "COMPLETED",
-      subtotal: 640,
+      subtotal: 820,
       discount_total: 0,
-      grand_total: 640,
+      grand_total: 820,
       payment_mode: "KHATA",
       payment_status: "KHATA_RECORDED",
       customer_id: "cust-ramesh-patil",
@@ -857,8 +864,8 @@ export function createJudgeDemoSnapshot(
           product_name_snapshot: "Fortune Sunlite Refined Oil 1L",
           base_unit_label_snapshot: "pouch",
           quantity_base_units: 4,
-          unit_price_snapshot: 148,
-          line_total: 592,
+          unit_price_snapshot: 150,
+          line_total: 600,
           created_at: addHoursIso(anchorNow, -46),
         },
       ],
@@ -872,14 +879,14 @@ export function createJudgeDemoSnapshot(
       product_id: "sku-amul-milk-500",
       batch_id: "batch-milk-near-2d",
       movement_type: "PURCHASE",
-      quantity_delta_base_units: 17,
+      quantity_delta_base_units: 19,
       unit_cost: 24.5,
       reference_type: "purchase_invoice",
       reference_id: null,
       reason: "Opening dairy crate batch",
       actor_profile_id: DEMO_ACTOR_ID,
       idempotency_key: "demo-ledger-1",
-      created_at: addHoursIso(anchorNow, -48),
+      created_at: addHoursIso(anchorNow, -50),
       productName: "Amul Taaza Milk 500ml",
       baseUnitLabel: "packet",
       batchKind: "PURCHASE",
@@ -898,11 +905,31 @@ export function createJudgeDemoSnapshot(
       reason: "Counter sale GF-DEMO-101 (FEFO)",
       actor_profile_id: DEMO_ACTOR_ID,
       idempotency_key: "demo-ledger-2",
-      created_at: addHoursIso(anchorNow, -3),
+      created_at: addHoursIso(anchorNow, -48),
       productName: "Amul Taaza Milk 500ml",
       baseUnitLabel: "packet",
       batchKind: "PURCHASE",
       batchCode: "MILK-EXP-2D",
+    },
+  ];
+
+  // Pre-approved clearance offer for +2d Amul Milk (15% off -> ₹22.95)
+  const clearanceOffers: BatchClearanceOfferRecord[] = [
+    {
+      id: "clearance-demo-milk-2d",
+      store_id: DEMO_STORE_ID,
+      product_id: "sku-amul-milk-500",
+      batch_id: "batch-milk-near-2d",
+      discount_percent: 15,
+      original_unit_price: 27,
+      clearance_unit_price: computeClearanceUnitPrice(27, 15),
+      max_quantity_base_units: 14,
+      status: "ACTIVE",
+      expires_on: expPlus2,
+      approved_by_profile_id: DEMO_ACTOR_ID,
+      approved_at: addHoursIso(anchorNow, -1),
+      created_at: addHoursIso(anchorNow, -1),
+      updated_at: addHoursIso(anchorNow, -1),
     },
   ];
 
@@ -942,7 +969,7 @@ export function createJudgeDemoSnapshot(
       proposed_reorder_level: 10,
       quantity_purchased: 2,
       purchase_unit_label: "crate",
-      units_per_purchase_unit: null, // Low-confidence / missing conversion factor gated for review
+      units_per_purchase_unit: null,
       base_unit_label: "packet",
       quantity_base_units: null,
       unit_rate_ex_tax: 560,
@@ -981,7 +1008,7 @@ export function createJudgeDemoSnapshot(
       inventory_cost_per_base_unit: 21.2188,
       mrp: 25,
       batch_code: "PG-NEW-24",
-      expiry_date: null, // Missing expiry flagged in amber for review
+      expiry_date: null,
       confidence: 0.74,
       review_status: "NEEDS_REVIEW",
       warnings: ["VERIFY_EXPIRY_DATE"],
@@ -1047,6 +1074,7 @@ export function createJudgeDemoSnapshot(
         lines: sampleLines,
       },
     },
+    clearanceOffers,
     updatedAtIso: createdIso,
     demoMode: true,
     demoResetCount,

@@ -15,6 +15,7 @@ import {
 import {
   clearSyncQueue,
   flushSyncQueue,
+  isDemoSimulatedOffline,
   readSyncQueue,
   subscribeSyncQueue,
   type SyncQueueItem,
@@ -40,6 +41,7 @@ export function DemoModeBar({ storeId }: { storeId?: string }) {
     activeStoreId === DEMO_STORE_ID,
   );
   const [isOnline, setIsOnline] = useState(true);
+  const [simOffline, setSimOffline] = useState(false);
   const [queueItems, setQueueItems] = useState<SyncQueueItem[]>([]);
   const [diagOpen, setDiagOpen] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
@@ -48,10 +50,12 @@ export function DemoModeBar({ storeId }: { storeId?: string }) {
     const syncInitial = () => {
       setDemoEnabled(activeStoreId === DEMO_STORE_ID || isDemoModeEnabled());
       setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
+      setSimOffline(
+        activeStoreId === DEMO_STORE_ID && isDemoSimulatedOffline(activeStoreId),
+      );
       setQueueItems(readSyncQueue(activeStoreId));
     };
-    const id = queueMicrotask(syncInitial);
-    void id;
+    queueMicrotask(syncInitial);
 
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
@@ -59,6 +63,9 @@ export function DemoModeBar({ storeId }: { storeId?: string }) {
     window.addEventListener("offline", handleOffline);
     const unsubQueue = subscribeSyncQueue(activeStoreId, () => {
       setQueueItems(readSyncQueue(activeStoreId));
+      setSimOffline(
+        activeStoreId === DEMO_STORE_ID && isDemoSimulatedOffline(activeStoreId),
+      );
     });
 
     return () => {
@@ -68,16 +75,24 @@ export function DemoModeBar({ storeId }: { storeId?: string }) {
     };
   }, [activeStoreId]);
 
-  const pendingCount = queueItems.filter((q) => q.status !== "Verified").length;
-  const verifiedCount = queueItems.filter((q) => q.status === "Verified").length;
+  const effectiveOnline = isOnline && !simOffline;
+  const pendingCount = queueItems.filter(
+    (q) => q.status !== "Synced" && q.status !== "Conflict",
+  ).length;
+  const syncedCount = queueItems.filter((q) => q.status === "Synced").length;
+  const conflictCount = queueItems.filter((q) => q.status === "Conflict").length;
   const syncBadgeText =
-    pendingCount > 0
-      ? `Saved Offline (${pendingCount})`
-      : verifiedCount > 0
-        ? `Verified (${verifiedCount})`
-        : isOnline
-          ? "Online · Ready"
-          : "Offline Ready";
+    conflictCount > 0
+      ? `Conflict (${conflictCount})`
+      : pendingCount > 0
+        ? `Saved Offline (${pendingCount})`
+        : syncedCount > 0
+          ? `Synced (${syncedCount})`
+          : effectiveOnline
+            ? "Online · Ready"
+            : simOffline
+              ? "Simulated Offline"
+              : "Offline Ready";
 
   async function handleToggleDemo() {
     const next = !demoEnabled;
@@ -101,6 +116,7 @@ export function DemoModeBar({ storeId }: { storeId?: string }) {
       await resetJudgeDemoSnapshot();
       setDemoModeEnabled(true);
       setDemoEnabled(true);
+      setSimOffline(false);
       emitDemoSnapshotUpdated();
       router.refresh();
     } finally {
@@ -109,10 +125,16 @@ export function DemoModeBar({ storeId }: { storeId?: string }) {
   }
 
   async function handleFlushSync() {
-    await flushSyncQueue(activeStoreId, async () => {
-      // In Judge Demo Mode or offline simulation, flush marks queued items Verified deterministically
+    await flushSyncQueue(activeStoreId, async (item) => {
       if (activeStoreId === DEMO_STORE_ID || demoEnabled) {
-        return { ok: true, statusCode: 200 };
+        return {
+          ok: true,
+          statusCode: 200,
+          existingTransaction: {
+            idempotency_key: item.idempotency_key,
+            payloadFingerprint: item.payloadFingerprint,
+          },
+        };
       }
       return { ok: true, statusCode: 200 };
     });
@@ -123,21 +145,25 @@ export function DemoModeBar({ storeId }: { storeId?: string }) {
       <div className="flex flex-wrap items-center gap-2">
         <Badge
           variant={
-            pendingCount > 0
-              ? "amber"
-              : isOnline
-                ? "forest"
-                : "neutral"
+            conflictCount > 0
+              ? "danger"
+              : pendingCount > 0 || simOffline
+                ? "amber"
+                : effectiveOnline
+                  ? "forest"
+                  : "neutral"
           }
           className="tabular-inr"
         >
           <span
             className={`h-1.5 w-1.5 ${
-              pendingCount > 0
-                ? "bg-amber-status"
-                : isOnline
-                  ? "bg-forest"
-                  : "bg-ink-muted"
+              conflictCount > 0
+                ? "bg-danger-status"
+                : pendingCount > 0 || simOffline
+                  ? "bg-amber-status"
+                  : effectiveOnline
+                    ? "bg-forest"
+                    : "bg-ink-muted"
             }`}
           />
           {syncBadgeText}
@@ -176,7 +202,7 @@ export function DemoModeBar({ storeId }: { storeId?: string }) {
       </div>
 
       {diagOpen ? (
-        <WorkspaceErrorBoundary fallbackTitle="Diagnostics drawer failed">
+        <WorkspaceErrorBoundary fallbackTitle="Galla Twin diagnostics failed">
           <LazyDiagnosticsDrawer
             storeId={activeStoreId}
             open={diagOpen}

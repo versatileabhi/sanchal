@@ -15,10 +15,12 @@ import {
   CardTitle,
 } from "@/components/ui";
 import { getCurrentMerchantContext } from "@/features/auth/service";
+import { listStoreCatalog } from "@/features/catalog/service";
 import {
   getTodayRecordedSalesSummary,
   listCounterSales,
 } from "@/features/counter-sales/service";
+import { listStoreClearanceOffers } from "@/features/health/expiry-rescue";
 import {
   calculateStoreHealthScore,
   getStoreHealthReport,
@@ -172,6 +174,10 @@ async function DashboardContent({
 
           <DashboardLazyPanels
             sales={demo.sales}
+            products={demo.products}
+            clearanceOffers={demo.clearanceOffers}
+            storeName={demo.storeName}
+            language={fallbackLang}
             recordedSalesLabel={dict.dashboard.recordedSalesLabel}
             storeId={demo.storeId}
             slug={demo.storeSlug}
@@ -212,11 +218,14 @@ async function DashboardContent({
   const dict = getDictionary(language);
   const { store, role } = context.activeStore;
 
-  const [salesSummary, recentSales, healthReport] = await Promise.all([
-    getTodayRecordedSalesSummary(supabase, store.id),
-    listCounterSales(supabase, store.id, { limit: 40 }),
-    getStoreHealthReport(supabase, store.id, { expiryWindowDays: 14 }),
-  ]);
+  const [salesSummary, recentSales, healthReport, { products }, clearanceOffers] =
+    await Promise.all([
+      getTodayRecordedSalesSummary(supabase, store.id),
+      listCounterSales(supabase, store.id, { limit: 40 }),
+      getStoreHealthReport(supabase, store.id, { expiryWindowDays: 14 }),
+      listStoreCatalog(supabase, store.id),
+      listStoreClearanceOffers(supabase, store.id),
+    ]);
 
   const lastUpdatedText = new Date(salesSummary.lastUpdatedIso).toLocaleString(
     "en-IN",
@@ -383,6 +392,10 @@ async function DashboardContent({
 
         <DashboardLazyPanels
           sales={recentSales}
+          products={products}
+          clearanceOffers={clearanceOffers}
+          storeName={store.name}
+          language={language}
           recordedSalesLabel={dict.dashboard.recordedSalesLabel}
           storeId={store.id}
           slug={store.slug}

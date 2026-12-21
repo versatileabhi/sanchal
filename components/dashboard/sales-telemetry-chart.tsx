@@ -75,7 +75,17 @@ export function SalesTelemetryChart({
   const paymentMix = useMemo(() => {
     const totals = { CASH: 0, UPI: 0, KHATA: 0 };
     for (const sale of completedSales) {
-      totals[sale.payment_mode] += sale.grand_total;
+      if (
+        sale.payment_mode === "SPLIT" &&
+        sale.payment_allocations &&
+        sale.payment_allocations.length > 0
+      ) {
+        for (const alloc of sale.payment_allocations) {
+          totals[alloc.paymentMode] += Number(alloc.amount);
+        }
+      } else if (sale.payment_mode !== "SPLIT") {
+        totals[sale.payment_mode] += sale.grand_total;
+      }
     }
     const grand = totals.CASH + totals.UPI + totals.KHATA;
     return [

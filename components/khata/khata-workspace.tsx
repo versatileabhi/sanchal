@@ -49,6 +49,7 @@ import {
 import {
   enqueueSyncMutation,
   flushSyncQueue,
+  isDemoSimulatedOffline,
   readSyncQueue,
   subscribeSyncQueue,
   type SyncQueueItem,
@@ -405,12 +406,20 @@ export function KhataWorkspace({
           idempotencyKey: activeKey,
         });
         await writeStoreSnapshot(applied.snapshot);
-        const flushed = await flushSyncQueue(
-          storeId,
-          async () => ({ ok: true, statusCode: 200 }),
-          activeKey,
-        );
-        const syncedItem = flushed.find((i) => i.idempotency_key === activeKey);
+
+        const simulatedOffline = isDemoSimulatedOffline(storeId);
+        const browserOffline =
+          typeof navigator !== "undefined" && !navigator.onLine;
+        let syncStatus: SyncQueueStatus = "Saved Offline";
+        if (!simulatedOffline && !browserOffline) {
+          const flushed = await flushSyncQueue(
+            storeId,
+            async () => ({ ok: true, statusCode: 200 }),
+            activeKey,
+          );
+          const syncedItem = flushed.find((i) => i.idempotency_key === activeKey);
+          syncStatus = syncedItem?.status ?? "Synced";
+        }
         setBaseEntriesByCustomer((prev) => ({
           ...prev,
           [selectedKhata.customer.id]: applied.summary.entries,
@@ -423,7 +432,7 @@ export function KhataWorkspace({
           paymentMethod: payMethod,
           upiState:
             payMethod === "UPI" ? "MERCHANT_MARKED_RECEIVED" : "CASH_RECORDED",
-          syncStatus: syncedItem?.status ?? "Verified",
+          syncStatus,
           idempotencyKey: activeKey,
           breakdown,
         });
@@ -505,7 +514,7 @@ export function KhataWorkspace({
         paymentMethod: payMethod,
         upiState:
           payMethod === "UPI" ? "MERCHANT_MARKED_RECEIVED" : "CASH_RECORDED",
-        syncStatus: finalItem?.status ?? "Verified",
+        syncStatus: finalItem?.status ?? "Synced",
         idempotencyKey: activeKey,
         breakdown,
       });
@@ -877,7 +886,7 @@ export function KhataWorkspace({
                           <Badge variant="neutral">{receipt.upiState}</Badge>
                           <Badge
                             variant={
-                              receipt.syncStatus === "Verified"
+                              receipt.syncStatus === "Synced"
                                 ? "forest"
                                 : "amber"
                             }

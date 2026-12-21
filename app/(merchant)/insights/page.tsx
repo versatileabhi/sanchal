@@ -5,6 +5,9 @@ import { InsightsWorkspace } from "@/components/health/insights-workspace";
 import { MerchantShell } from "@/components/layout/merchant-shell";
 import { Alert } from "@/components/ui";
 import { getCurrentMerchantContext } from "@/features/auth/service";
+import { listStoreCatalog } from "@/features/catalog/service";
+import { listCounterSales } from "@/features/counter-sales/service";
+import { listStoreClearanceOffers } from "@/features/health/expiry-rescue";
 import {
   calculateStoreHealthScore,
   getStoreHealthReport,
@@ -41,8 +44,13 @@ async function InsightsContent({
       >
         <InsightsWorkspace
           storeId={demo.storeId}
+          storeName={demo.storeName}
           language={fallbackLang}
           initialReport={initialReport}
+          initialProducts={demo.products}
+          initialSales={demo.sales}
+          initialClearanceOffers={demo.clearanceOffers}
+          canApproveOffers
         />
       </MerchantShell>
     );
@@ -75,9 +83,13 @@ async function InsightsContent({
   );
   const { store, role } = context.activeStore;
 
-  const initialReport = await getStoreHealthReport(supabase, store.id, {
-    expiryWindowDays: 14,
-  });
+  const [initialReport, { products }, sales, clearanceOffers] = await Promise.all([
+    getStoreHealthReport(supabase, store.id, { expiryWindowDays: 14 }),
+    listStoreCatalog(supabase, store.id),
+    listCounterSales(supabase, store.id, { limit: 60 }),
+    listStoreClearanceOffers(supabase, store.id),
+  ]);
+  const canApproveOffers = role === "OWNER" || role === "MANAGER";
 
   return (
     <MerchantShell
@@ -90,8 +102,13 @@ async function InsightsContent({
     >
       <InsightsWorkspace
         storeId={store.id}
+        storeName={store.name}
         language={language}
         initialReport={initialReport}
+        initialProducts={products}
+        initialSales={sales}
+        initialClearanceOffers={clearanceOffers}
+        canApproveOffers={canApproveOffers}
       />
     </MerchantShell>
   );
