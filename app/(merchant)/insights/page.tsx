@@ -5,15 +5,48 @@ import { InsightsWorkspace } from "@/components/health/insights-workspace";
 import { MerchantShell } from "@/components/layout/merchant-shell";
 import { Alert } from "@/components/ui";
 import { getCurrentMerchantContext } from "@/features/auth/service";
-import { getStoreHealthReport } from "@/features/health/service";
+import {
+  calculateStoreHealthScore,
+  getStoreHealthReport,
+} from "@/features/health/service";
+import { createJudgeDemoSnapshot } from "@/lib/demo/judge-preset";
+import { isServerDemoRequested } from "@/lib/demo/server-mode";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { getRequestLanguage } from "@/lib/i18n/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-async function InsightsContent() {
+async function InsightsContent({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await connection();
   const fallbackLang = await getRequestLanguage();
+  const demoRequested = await isServerDemoRequested(searchParams);
+
+  if (demoRequested) {
+    const demo = createJudgeDemoSnapshot();
+    const initialReport = calculateStoreHealthScore(demo.products, {
+      expiryWindowDays: 14,
+    });
+    return (
+      <MerchantShell
+        storeId={demo.storeId}
+        storeName={demo.storeName}
+        storeSlug={demo.storeSlug}
+        role="OWNER"
+        language={fallbackLang}
+        activeRoute="insights"
+      >
+        <InsightsWorkspace
+          storeId={demo.storeId}
+          language={fallbackLang}
+          initialReport={initialReport}
+        />
+      </MerchantShell>
+    );
+  }
 
   if (!hasSupabasePublicConfig()) {
     const dict = getDictionary(fallbackLang);
@@ -64,7 +97,11 @@ async function InsightsContent() {
   );
 }
 
-export default function InsightsPage() {
+export default function InsightsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   return (
     <div className="flex min-h-screen flex-col">
       <Suspense
@@ -74,7 +111,7 @@ export default function InsightsPage() {
           </div>
         }
       >
-        <InsightsContent />
+        <InsightsContent searchParams={searchParams} />
       </Suspense>
     </div>
   );

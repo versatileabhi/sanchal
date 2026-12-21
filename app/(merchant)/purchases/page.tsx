@@ -10,14 +10,48 @@ import {
   getInvoiceDetail,
   listStoreInvoices,
 } from "@/features/purchases/service";
+import { createJudgeDemoSnapshot } from "@/lib/demo/judge-preset";
+import { isServerDemoRequested } from "@/lib/demo/server-mode";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { getRequestLanguage } from "@/lib/i18n/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-async function PurchasesContent() {
+async function PurchasesContent({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await connection();
   const fallbackLang = await getRequestLanguage();
+  const demoRequested = await isServerDemoRequested(searchParams);
+
+  if (demoRequested) {
+    const demo = createJudgeDemoSnapshot();
+    const firstInvoice = demo.invoices[0];
+    return (
+      <MerchantShell
+        storeId={demo.storeId}
+        storeName={demo.storeName}
+        storeSlug={demo.storeSlug}
+        role="OWNER"
+        language={fallbackLang}
+        activeRoute="purchases"
+      >
+        <PurchasesWorkspace
+          storeId={demo.storeId}
+          language={fallbackLang}
+          isFirstInvoiceStore={false}
+          initialInvoices={demo.invoices}
+          initialProducts={demo.products}
+          initialSelectedInvoice={
+            firstInvoice ? demo.invoiceDetails[firstInvoice.id] ?? null : null
+          }
+          isDemoMode
+        />
+      </MerchantShell>
+    );
+  }
 
   if (!hasSupabasePublicConfig()) {
     const dict = getDictionary(fallbackLang);
@@ -80,7 +114,11 @@ async function PurchasesContent() {
   );
 }
 
-export default function PurchasesPage() {
+export default function PurchasesPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   return (
     <div className="flex min-h-screen flex-col">
       <Suspense
@@ -90,7 +128,7 @@ export default function PurchasesPage() {
           </div>
         }
       >
-        <PurchasesContent />
+        <PurchasesContent searchParams={searchParams} />
       </Suspense>
     </div>
   );

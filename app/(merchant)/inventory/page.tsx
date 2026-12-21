@@ -7,14 +7,45 @@ import { Alert } from "@/components/ui";
 import { getCurrentMerchantContext } from "@/features/auth/service";
 import { listStoreCatalog } from "@/features/catalog/service";
 import { getStoreStockLedger } from "@/features/inventory/service";
+import { createJudgeDemoSnapshot } from "@/lib/demo/judge-preset";
+import { isServerDemoRequested } from "@/lib/demo/server-mode";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { getRequestLanguage } from "@/lib/i18n/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-async function InventoryContent() {
+async function InventoryContent({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await connection();
   const fallbackLang = await getRequestLanguage();
+  const demoRequested = await isServerDemoRequested(searchParams);
+
+  if (demoRequested) {
+    const demo = createJudgeDemoSnapshot();
+    return (
+      <MerchantShell
+        storeId={demo.storeId}
+        storeName={demo.storeName}
+        storeSlug={demo.storeSlug}
+        role="OWNER"
+        language={fallbackLang}
+        activeRoute="inventory"
+      >
+        <InventoryWorkspace
+          storeId={demo.storeId}
+          language={fallbackLang}
+          initialProducts={demo.products}
+          initialCategories={demo.categories}
+          initialLedger={demo.ledger}
+          canManageCatalog
+          isDemoMode
+        />
+      </MerchantShell>
+    );
+  }
 
   if (!hasSupabasePublicConfig()) {
     const dict = getDictionary(fallbackLang);
@@ -71,7 +102,11 @@ async function InventoryContent() {
   );
 }
 
-export default function InventoryPage() {
+export default function InventoryPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   return (
     <div className="flex min-h-screen flex-col">
       <Suspense
@@ -81,7 +116,7 @@ export default function InventoryPage() {
           </div>
         }
       >
-        <InventoryContent />
+        <InventoryContent searchParams={searchParams} />
       </Suspense>
     </div>
   );

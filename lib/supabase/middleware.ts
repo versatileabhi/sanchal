@@ -18,12 +18,41 @@ function isProtectedPath(pathname: string): boolean {
   );
 }
 
+const DEMO_COOKIE_NAME = "gallaflow_demo_mode";
+
+function isDemoAllowedPath(pathname: string): boolean {
+  return (
+    pathname !== "/onboarding" &&
+    isProtectedPath(pathname)
+  );
+}
+
 /**
  * Refreshes the user-scoped Supabase Auth session on incoming requests and
  * redirects unauthenticated access to protected merchant/onboarding routes.
+ * Allows instant Judge Demo Mode (`?demo=1` or `gallaflow_demo_mode=1` cookie)
+ * on merchant workspace routes without blocking on remote auth cold starts.
  */
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
+
+  const demoParam = request.nextUrl.searchParams.get("demo");
+  const demoCookie = request.cookies.get(DEMO_COOKIE_NAME)?.value === "1";
+  const isDemo =
+    demoParam === "1" ||
+    demoParam === "true" ||
+    (demoParam !== "0" && demoCookie);
+
+  if (isDemo && isDemoAllowedPath(request.nextUrl.pathname)) {
+    if (demoParam === "1" || demoParam === "true") {
+      supabaseResponse.cookies.set(DEMO_COOKIE_NAME, "1", {
+        path: "/",
+        maxAge: 2592000,
+        sameSite: "lax",
+      });
+    }
+    return supabaseResponse;
+  }
 
   if (!hasSupabasePublicConfig()) {
     if (isProtectedPath(request.nextUrl.pathname)) {

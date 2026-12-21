@@ -1,10 +1,11 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { SaathiDrawer } from "@/components/copilot/saathi-drawer";
 import {
   CommandSearch,
   type CommandRouteItem,
 } from "@/components/layout/command-search";
+import { DemoModeBar } from "@/components/layout/demo-mode-bar";
+import { PrefetchLink } from "@/components/layout/prefetch-link";
 import { SignOutButton } from "@/components/merchant/sign-out-button";
 import {
   AwningDivider,
@@ -182,12 +183,12 @@ export function MerchantShell({
       {/* Persistent Command-Center Left Sidebar (Obsidian in Dark, Deep Forest-Teal in Light) */}
       <aside className="hidden md:flex md:w-60 md:shrink-0 md:flex-col lg:w-64 border-r border-sidebar-border bg-sidebar text-sidebar-ink transition-colors duration-180">
         <div className="flex flex-col gap-4 px-4 pt-5 pb-4">
-          <Link
+          <PrefetchLink
             href="/dashboard"
             className="rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
           >
             <BrandLogo variant="compact" tone="sidebar" />
-          </Link>
+          </PrefetchLink>
 
           <div className="rounded-none border border-sidebar-border bg-sidebar-card px-3.5 py-3">
             <div className="flex items-center gap-3">
@@ -230,7 +231,7 @@ export function MerchantShell({
               {group.items.map((item) => {
                 const isActive = item.key === activeRoute;
                 return (
-                  <Link
+                  <PrefetchLink
                     key={item.key}
                     href={item.href}
                     aria-current={isActive ? "page" : undefined}
@@ -260,7 +261,7 @@ export function MerchantShell({
                         className="h-4 w-0.5 rounded-none bg-[#10B981]"
                       />
                     ) : null}
-                  </Link>
+                  </PrefetchLink>
                 );
               })}
             </div>
@@ -286,18 +287,18 @@ export function MerchantShell({
 
       {/* Right Main Telemetry Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-border-warm bg-background/85 backdrop-blur-md transition-colors duration-180">
+        <header className="sticky top-0 z-30 border-b border-border-warm bg-surface">
           <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
             {/* Breadcrumb & Mobile Brand */}
             <div className="flex items-center gap-2.5 min-w-0">
-              <Link
+              <PrefetchLink
                 href="/dashboard"
                 className="md:hidden rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
               >
                 <BrandLogo variant="mark" />
-              </Link>
+              </PrefetchLink>
               <div className="flex items-center gap-2 text-xs sm:text-sm min-w-0">
-                <Link
+                <PrefetchLink
                   href="/dashboard"
                   className="hidden sm:inline-flex items-center gap-1.5 text-ink-muted hover:text-foreground transition-colors"
                 >
@@ -315,7 +316,7 @@ export function MerchantShell({
                     />
                   </svg>
                   <span>{activeItem?.group ?? "Overview"}</span>
-                </Link>
+                </PrefetchLink>
                 <span className="hidden sm:inline text-ink-muted">/</span>
                 <span className="truncate font-[family-name:var(--font-display)] font-semibold text-foreground">
                   {activeItem?.label ?? storeName}
@@ -328,6 +329,7 @@ export function MerchantShell({
               <div className="md:hidden">
                 <CommandSearch routes={allRoutes} compact />
               </div>
+              <DemoModeBar storeId={storeId} />
               <ThemeToggle />
               {storeId ? (
                 <SaathiDrawer
@@ -338,11 +340,13 @@ export function MerchantShell({
               ) : null}
               <LanguageSwitcher
                 value={language}
-                persistToProfile
+                persistToProfile={Boolean(storeId && !storeId.startsWith("demo-"))}
                 label={dict.languageLabel}
               />
               <UserAvatar name={storeName} size="sm" />
-              <SignOutButton label={dict.nav.signOut} />
+              {storeId && !storeId.startsWith("demo-") ? (
+                <SignOutButton label={dict.nav.signOut} />
+              ) : null}
             </div>
           </div>
 
@@ -356,12 +360,12 @@ export function MerchantShell({
         <nav
           aria-label="Merchant navigation"
           style={{ borderRadius: "1rem" }}
-          className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex md:hidden min-h-11 items-stretch justify-between gap-1 border border-border-strong bg-surface/95 px-2 py-1.5 shadow-[0_10px_30px_rgba(8,44,42,0.22)] backdrop-blur-md"
+          className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex md:hidden min-h-11 items-stretch justify-between gap-1 border border-border-strong bg-surface px-2 py-1.5 shadow-[0_10px_24px_rgba(15,23,42,0.2)]"
         >
           {allRoutes.map((item) => {
             const isActive = item.key === activeRoute;
             return (
-              <Link
+              <PrefetchLink
                 key={item.key}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
@@ -382,7 +386,7 @@ export function MerchantShell({
                   />
                 ) : null}
                 <NavIcon route={item.key as MerchantRouteKey} size="21" />
-              </Link>
+              </PrefetchLink>
             );
           })}
         </nav>

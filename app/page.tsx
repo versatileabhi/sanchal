@@ -47,7 +47,7 @@ async function HomeContent() {
 
   return (
     <div lang={language} className="contents">
-      <header className="border-b border-border-warm bg-background/85 backdrop-blur-md">
+      <header className="border-b border-border-warm bg-surface">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <BrandLogo
             variant="full"
@@ -83,6 +83,12 @@ async function HomeContent() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/quick-sale?demo=1"
+                className="inline-flex min-h-11 items-center justify-center rounded-none bg-forest px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all duration-150 hover:bg-forest-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
+              >
+                Launch Judge Demo Counter →
+              </Link>
               {!isSignedIn ? (
                 <Link
                   href="/login"

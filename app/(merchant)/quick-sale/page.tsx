@@ -8,14 +8,44 @@ import { getCurrentMerchantContext } from "@/features/auth/service";
 import { listStoreCatalog } from "@/features/catalog/service";
 import { listCounterSales } from "@/features/counter-sales/service";
 import { listStoreCustomers } from "@/features/khata/service";
+import { createJudgeDemoSnapshot } from "@/lib/demo/judge-preset";
+import { isServerDemoRequested } from "@/lib/demo/server-mode";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { getRequestLanguage } from "@/lib/i18n/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-async function QuickSaleContent() {
+async function QuickSaleContent({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await connection();
   const fallbackLang = await getRequestLanguage();
+  const demoRequested = await isServerDemoRequested(searchParams);
+
+  if (demoRequested) {
+    const demo = createJudgeDemoSnapshot();
+    return (
+      <MerchantShell
+        storeId={demo.storeId}
+        storeName={demo.storeName}
+        storeSlug={demo.storeSlug}
+        role="OWNER"
+        language={fallbackLang}
+        activeRoute="quick-sale"
+      >
+        <QuickSaleWorkspace
+          storeId={demo.storeId}
+          language={fallbackLang}
+          initialProducts={demo.products}
+          initialSales={demo.sales}
+          initialCustomers={demo.customers}
+          isDemoMode
+        />
+      </MerchantShell>
+    );
+  }
 
   if (!hasSupabasePublicConfig()) {
     const dict = getDictionary(fallbackLang);
@@ -70,7 +100,11 @@ async function QuickSaleContent() {
   );
 }
 
-export default function QuickSalePage() {
+export default function QuickSalePage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   return (
     <div className="flex min-h-screen flex-col">
       <Suspense
@@ -80,7 +114,7 @@ export default function QuickSalePage() {
           </div>
         }
       >
-        <QuickSaleContent />
+        <QuickSaleContent searchParams={searchParams} />
       </Suspense>
     </div>
   );

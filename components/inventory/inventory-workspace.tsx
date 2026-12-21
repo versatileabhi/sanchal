@@ -1,7 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
+import {
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from "react";
 import {
   Alert,
   Badge,
@@ -14,6 +20,10 @@ import {
   Input,
   Label,
 } from "@/components/ui";
+import {
+  DEMO_UPDATED_EVENT,
+  emitDemoSnapshotUpdated,
+} from "@/components/layout/demo-mode-bar";
 import { SUGGESTED_BASE_UNITS } from "@/features/catalog/schemas";
 import type { CategoryRecord, ProductCatalogItem } from "@/features/catalog/types";
 import {
@@ -21,8 +31,21 @@ import {
   type AdjustmentReasonCategory,
   type StockLedgerWithDetails,
 } from "@/features/inventory/types";
+import { DEMO_ACTOR_ID, DEMO_STORE_ID } from "@/lib/demo/judge-preset";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { SupportedLanguage } from "@/lib/i18n/types";
+import {
+  ensureJudgeDemoSnapshot,
+  selectProductsWithQueue,
+  writeStoreSnapshot,
+} from "@/lib/offline/store-cache";
+import {
+  enqueueSyncMutation,
+  flushSyncQueue,
+  readSyncQueue,
+  subscribeSyncQueue,
+  type SyncQueueItem,
+} from "@/lib/offline/sync-queue";
 import { formatBaseQuantity, formatINR } from "@/lib/utils/currency";
 
 export interface InventoryWorkspaceProps {
@@ -32,6 +55,7 @@ export interface InventoryWorkspaceProps {
   initialCategories: CategoryRecord[];
   initialLedger: StockLedgerWithDetails[];
   canManageCatalog: boolean;
+  isDemoMode?: boolean;
 }
 
 export function InventoryWorkspace({
@@ -41,16 +65,24 @@ export function InventoryWorkspace({
   initialCategories,
   initialLedger,
   canManageCatalog,
+  isDemoMode = false,
 }: InventoryWorkspaceProps) {
   const router = useRouter();
   const dict = getDictionary(language);
+  const demoActive = isDemoMode || storeId === DEMO_STORE_ID;
 
-  const [products, setProducts] = useState<ProductCatalogItem[]>(initialProducts);
-  const [categories, setCategories] = useState<CategoryRecord[]>(initialCategories);
+  const [baseProducts, setBaseProducts] =
+    useState<ProductCatalogItem[]>(initialProducts);
+  const [categories, setCategories] =
+    useState<CategoryRecord[]>(initialCategories);
   const [ledger, setLedger] = useState<StockLedgerWithDetails[]>(initialLedger);
+  const [queueItems, setQueueItems] = useState<SyncQueueItem[]>([]);
 
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearch = useDeferredValue(searchQuery);
   const [selectedCategoryId, setSelectedCategoryId] = useState("");
+  const [productsVisibleLimit, setProductsVisibleLimit] = useState(12);
+  const [ledgerVisibleLimit, setLedgerVisibleLimit] = useState(15);
   const [feedback, setFeedback] = useState<{
     variant: "success" | "danger";
     message: string;
@@ -80,8 +112,51 @@ export function InventoryWorkspace({
   const [adjDelta, setAdjDelta] = useState("");
   const [isAdjusting, setIsAdjusting] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(async () => {
+      if (!active) return;
+      setQueueItems(readSyncQueue(storeId));
+      if (demoActive) {
+        const snap = await ensureJudgeDemoSnapshot();
+        if (!active) return;
+        setBaseProducts(snap.products);
+        setCategories(snap.categories);
+        setLedger(snap.ledger);
+      }
+    });
+    const unsub = subscribeSyncQueue(storeId, () => {
+      setQueueItems(readSyncQueue(storeId));
+    });
+    const onDemoUpdated = () => {
+      if (demoActive) {
+        void ensureJudgeDemoSnapshot().then((snap) => {
+          setBaseProducts(snap.products);
+          setCategories(snap.categories);
+          setLedger(snap.ledger);
+        });
+      }
+    };
+    window.addEventListener(DEMO_UPDATED_EVENT, onDemoUpdated);
+    return () => {
+      active = false;
+      unsub();
+      window.removeEventListener(DEMO_UPDATED_EVENT, onDemoUpdated);
+    };
+  }, [storeId, demoActive]);
+
+  const products = useMemo(
+    () =>
+      selectProductsWithQueue({
+        baseProducts,
+        baseSales: [],
+        queueItems,
+      }),
+    [baseProducts, queueItems],
+  );
+
   const filteredProducts = useMemo(() => {
-    const needle = searchQuery.trim().toLowerCase();
+    const needle = deferredSearch.trim().toLowerCase();
     return products.filter((item) => {
       if (selectedCategoryId && item.category_id !== selectedCategoryId) {
         return false;
@@ -101,7 +176,17 @@ export function InventoryWorkspace({
         alias.normalised_alias.includes(needle),
       );
     });
-  }, [products, searchQuery, selectedCategoryId]);
+  }, [products, deferredSearch, selectedCategoryId]);
+
+  const visibleProducts = useMemo(
+    () => filteredProducts.slice(0, productsVisibleLimit),
+    [filteredProducts, productsVisibleLimit],
+  );
+
+  const visibleLedger = useMemo(
+    () => ledger.slice(0, ledgerVisibleLimit),
+    [ledger, ledgerVisibleLimit],
+  );
 
   const selectedAdjProduct = useMemo(
     () => products.find((p) => p.id === adjProductId) ?? null,
@@ -123,7 +208,7 @@ export function InventoryWorkspace({
         };
       };
       if (catJson.ok && catJson.data) {
-        setProducts(catJson.data.products);
+        setBaseProducts(catJson.data.products);
         setCategories(catJson.data.categories);
         if (!adjProductId && catJson.data.products[0]) {
           setAdjProductId(catJson.data.products[0].id);
@@ -224,6 +309,102 @@ export function InventoryWorkspace({
 
     try {
       const deltaNum = Number(adjDelta);
+      const idempotencyKey = crypto.randomUUID();
+      if (demoActive) {
+        const snap = await ensureJudgeDemoSnapshot();
+        const targetProduct = snap.products.find((p) => p.id === adjProductId);
+        if (!targetProduct) {
+          setFeedback({ variant: "danger", message: "Product not found." });
+          return;
+        }
+        const targetBatch =
+          targetProduct.batches.find((b) => b.id === adjBatchId) ??
+          targetProduct.batches[0];
+        if (!targetBatch) {
+          setFeedback({ variant: "danger", message: "No batch available." });
+          return;
+        }
+
+        enqueueSyncMutation({
+          storeId,
+          kind: "STOCK_ADJUSTMENT",
+          payload: {
+            productId: adjProductId,
+            batchId: targetBatch.id,
+            reasonCategory: adjReasonCategory,
+            reasonDetail: adjReasonDetail,
+            quantityDeltaBaseUnits: deltaNum,
+          },
+          idempotencyKey,
+        });
+
+        const nowIso = new Date().toISOString();
+        const nextProducts = snap.products.map((p) => {
+          if (p.id !== adjProductId) return p;
+          const nextBatches = p.batches.map((b) => {
+            if (b.id !== targetBatch.id) return b;
+            const q = Number(Math.max(0, b.quantity_on_hand + deltaNum).toFixed(3));
+            return {
+              ...b,
+              quantity_on_hand: q,
+              status: q > 0 ? ("ACTIVE" as const) : ("DEPLETED" as const),
+              updated_at: nowIso,
+            };
+          });
+          return {
+            ...p,
+            batches: nextBatches,
+            quantityAvailableBaseUnits: Number(
+              nextBatches
+                .filter((b) => b.status === "ACTIVE")
+                .reduce((s, b) => s + b.quantity_on_hand, 0)
+                .toFixed(3),
+            ),
+          };
+        });
+        const newLedgerEntry: StockLedgerWithDetails = {
+          id: `ledger-adj-${idempotencyKey}`,
+          store_id: storeId,
+          product_id: adjProductId,
+          batch_id: targetBatch.id,
+          movement_type: "ADJUSTMENT",
+          quantity_delta_base_units: deltaNum,
+          unit_cost: targetBatch.purchase_cost_per_base_unit,
+          reference_type: "manual_adjustment",
+          reference_id: null,
+          reason: `${adjReasonCategory}: ${adjReasonDetail}`,
+          actor_profile_id: DEMO_ACTOR_ID,
+          idempotency_key: idempotencyKey,
+          created_at: nowIso,
+          productName: targetProduct.name,
+          baseUnitLabel: targetProduct.base_unit_label,
+          batchKind: targetBatch.batch_kind,
+          batchCode: targetBatch.batch_code,
+        };
+        const nextSnap = {
+          ...snap,
+          products: nextProducts,
+          ledger: [newLedgerEntry, ...snap.ledger],
+          updatedAtIso: nowIso,
+        };
+        await writeStoreSnapshot(nextSnap);
+        await flushSyncQueue(
+          storeId,
+          async () => ({ ok: true, statusCode: 200 }),
+          idempotencyKey,
+        );
+        setBaseProducts(nextProducts);
+        setLedger(nextSnap.ledger);
+        emitDemoSnapshotUpdated();
+        setAdjReasonDetail("");
+        setAdjDelta("");
+        setFeedback({
+          variant: "success",
+          message: "Stock ledger adjustment recorded (append-only).",
+        });
+        return;
+      }
+
       const response = await fetch(
         `/api/stores/${storeId}/inventory/adjustments`,
         {
@@ -235,7 +416,7 @@ export function InventoryWorkspace({
             reasonCategory: adjReasonCategory,
             reasonDetail: adjReasonDetail,
             quantityDeltaBaseUnits: deltaNum,
-            idempotencyKey: crypto.randomUUID(),
+            idempotencyKey,
           }),
         },
       );
@@ -316,7 +497,7 @@ export function InventoryWorkspace({
             <Alert variant="info">{dict.inventory.emptyProducts}</Alert>
           ) : (
             <div className="space-y-3">
-              {filteredProducts.map((product) => {
+              {visibleProducts.map((product) => {
                 const isLowStock =
                   product.reorder_level !== null &&
                   product.quantityAvailableBaseUnits <= product.reorder_level;
@@ -380,49 +561,77 @@ export function InventoryWorkspace({
                           {dict.inventory.batchesLabel} ({product.batches.length})
                         </p>
                         <div className="space-y-1.5">
-                          {product.batches.map((batch) => (
-                            <div
-                              key={batch.id}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-none border border-border-warm bg-sandstone/40 px-3 py-2"
-                            >
-                              <div className="flex flex-wrap items-center gap-2">
-                                <Badge
-                                  variant={
-                                    batch.is_default_batch
-                                      ? "saffron"
-                                      : "forest"
-                                  }
-                                >
-                                  {batch.batch_kind}
-                                </Badge>
-                                {batch.batch_code ? (
-                                  <span className="font-mono text-ink-secondary">
-                                    {batch.batch_code}
+                          {product.batches.map((batch) => {
+                            const isNearExpiry =
+                              batch.status === "ACTIVE" &&
+                              batch.quantity_on_hand > 0 &&
+                              batch.expiry_date !== null &&
+                              (new Date(`${batch.expiry_date}T00:00:00Z`).getTime() -
+                                Date.now()) /
+                                86_400_000 <=
+                                7;
+                            return (
+                              <div
+                                key={batch.id}
+                                className={
+                                  isNearExpiry
+                                    ? "flex flex-wrap items-center justify-between gap-2 rounded-none border-2 border-amber-status bg-amber-soft/30 px-3 py-2"
+                                    : "flex flex-wrap items-center justify-between gap-2 rounded-none border border-border-warm bg-sandstone/40 px-3 py-2"
+                                }
+                              >
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <Badge
+                                    variant={
+                                      batch.is_default_batch
+                                        ? "saffron"
+                                        : "forest"
+                                    }
+                                  >
+                                    {batch.batch_kind}
+                                  </Badge>
+                                  {isNearExpiry ? (
+                                    <Badge variant="amber">Near Expiry · FEFO</Badge>
+                                  ) : null}
+                                  {batch.batch_code ? (
+                                    <span className="font-mono text-ink-secondary">
+                                      {batch.batch_code}
+                                    </span>
+                                  ) : null}
+                                  <span className="text-ink-muted">
+                                    {batch.expiry_date
+                                      ? `Exp: ${batch.expiry_date}`
+                                      : "No expiry date"}
                                   </span>
-                                ) : null}
-                                <span className="text-ink-muted">
-                                  {batch.expiry_date
-                                    ? `Exp: ${batch.expiry_date}`
-                                    : "No expiry date"}
-                                </span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <span className="tabular-inr font-semibold text-foreground">
+                                    {formatBaseQuantity(
+                                      batch.quantity_on_hand,
+                                      product.base_unit_label,
+                                    )}
+                                  </span>
+                                  <Badge variant="neutral">{batch.status}</Badge>
+                                </div>
                               </div>
-                              <div className="flex items-center gap-2">
-                                <span className="tabular-inr font-semibold text-foreground">
-                                  {formatBaseQuantity(
-                                    batch.quantity_on_hand,
-                                    product.base_unit_label,
-                                  )}
-                                </span>
-                                <Badge variant="neutral">{batch.status}</Badge>
-                              </div>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       </div>
                     </CardContent>
                   </Card>
                 );
               })}
+              {filteredProducts.length > productsVisibleLimit ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => setProductsVisibleLimit((prev) => prev + 12)}
+                >
+                  Show more products ({filteredProducts.length - productsVisibleLimit} remaining)
+                </Button>
+              ) : null}
             </div>
           )}
         </div>
@@ -728,7 +937,7 @@ export function InventoryWorkspace({
             </p>
           ) : (
             <div className="divide-y divide-border-warm/70">
-              {ledger.map((entry) => (
+              {visibleLedger.map((entry) => (
                 <div
                   key={entry.id}
                   className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm transition-colors hover:bg-sandstone/20"
@@ -768,6 +977,19 @@ export function InventoryWorkspace({
                   </div>
                 </div>
               ))}
+              {ledger.length > ledgerVisibleLimit ? (
+                <div className="p-3">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => setLedgerVisibleLimit((prev) => prev + 15)}
+                  >
+                    Show older ledger entries ({ledger.length - ledgerVisibleLimit} remaining)
+                  </Button>
+                </div>
+              ) : null}
             </div>
           )}
         </CardContent>

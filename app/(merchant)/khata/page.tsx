@@ -5,15 +5,58 @@ import { KhataWorkspace } from "@/components/khata/khata-workspace";
 import { MerchantShell } from "@/components/layout/merchant-shell";
 import { Alert } from "@/components/ui";
 import { getCurrentMerchantContext } from "@/features/auth/service";
-import { getCustomerKhata, listStoreCustomers } from "@/features/khata/service";
+import {
+  computeKhataSummary,
+  getCustomerKhata,
+  listStoreCustomers,
+} from "@/features/khata/service";
+import { createJudgeDemoSnapshot } from "@/lib/demo/judge-preset";
+import { isServerDemoRequested } from "@/lib/demo/server-mode";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { getRequestLanguage } from "@/lib/i18n/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-async function KhataContent() {
+async function KhataContent({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await connection();
   const fallbackLang = await getRequestLanguage();
+  const demoRequested = await isServerDemoRequested(searchParams);
+
+  if (demoRequested) {
+    const demo = createJudgeDemoSnapshot();
+    const firstCustomer = demo.customers[0];
+    const firstEntries = demo.khataEntries.filter(
+      (e) => e.customer_id === firstCustomer.id,
+    );
+    return (
+      <MerchantShell
+        storeId={demo.storeId}
+        storeName={demo.storeName}
+        storeSlug={demo.storeSlug}
+        role="OWNER"
+        language={fallbackLang}
+        activeRoute="khata"
+      >
+        <KhataWorkspace
+          storeId={demo.storeId}
+          language={fallbackLang}
+          initialCustomers={demo.customers}
+          initialSelectedKhata={{
+            customer: firstCustomer,
+            ...computeKhataSummary(firstEntries),
+            entries: firstEntries,
+          }}
+          isDemoMode
+          upiVpa={demo.upiVpa}
+          storeName={demo.storeName}
+        />
+      </MerchantShell>
+    );
+  }
 
   if (!hasSupabasePublicConfig()) {
     const dict = getDictionary(fallbackLang);
@@ -63,12 +106,18 @@ async function KhataContent() {
         language={language}
         initialCustomers={customers}
         initialSelectedKhata={initialSelectedKhata}
+        upiVpa={store.upi_vpa ?? undefined}
+        storeName={store.name}
       />
     </MerchantShell>
   );
 }
 
-export default function KhataPage() {
+export default function KhataPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   return (
     <div className="flex min-h-screen flex-col">
       <Suspense
@@ -78,7 +127,7 @@ export default function KhataPage() {
           </div>
         }
       >
-        <KhataContent />
+        <KhataContent searchParams={searchParams} />
       </Suspense>
     </div>
   );

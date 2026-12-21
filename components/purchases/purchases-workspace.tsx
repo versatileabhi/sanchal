@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Alert,
   Badge,
@@ -15,6 +15,10 @@ import {
   Input,
   Label,
 } from "@/components/ui";
+import {
+  DEMO_UPDATED_EVENT,
+  emitDemoSnapshotUpdated,
+} from "@/components/layout/demo-mode-bar";
 import type { ProductCatalogItem } from "@/features/catalog/types";
 import { computeReviewedLineMetrics } from "@/features/purchases/service";
 import type {
@@ -22,8 +26,14 @@ import type {
   PurchaseInvoiceLineRecord,
   PurchaseInvoiceRecord,
 } from "@/features/purchases/types";
+import { DEMO_STORE_ID } from "@/lib/demo/judge-preset";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { SupportedLanguage } from "@/lib/i18n/types";
+import {
+  applyDemoInvoiceConfirm,
+  ensureJudgeDemoSnapshot,
+  writeStoreSnapshot,
+} from "@/lib/offline/store-cache";
 import { formatBaseQuantity, formatINR } from "@/lib/utils/currency";
 
 const OCR_RATE_LIMIT_MESSAGE =
@@ -130,6 +140,7 @@ export interface PurchasesWorkspaceProps {
   initialInvoices: PurchaseInvoiceRecord[];
   initialProducts: ProductCatalogItem[];
   initialSelectedInvoice: InvoiceDetailResponse | null;
+  isDemoMode?: boolean;
 }
 
 export function PurchasesWorkspace({
@@ -139,9 +150,11 @@ export function PurchasesWorkspace({
   initialInvoices,
   initialProducts,
   initialSelectedInvoice,
+  isDemoMode = false,
 }: PurchasesWorkspaceProps) {
   const router = useRouter();
   const dict = getDictionary(language);
+  const demoActive = isDemoMode || storeId === DEMO_STORE_ID;
 
   const [invoices, setInvoices] =
     useState<PurchaseInvoiceRecord[]>(initialInvoices);
@@ -152,6 +165,7 @@ export function PurchasesWorkspace({
   const [draftLines, setDraftLines] = useState<PurchaseInvoiceLineRecord[]>(
     initialSelectedInvoice?.lines ?? [],
   );
+  const [verifiedAmberFields, setVerifiedAmberFields] = useState(false);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -166,12 +180,31 @@ export function PurchasesWorkspace({
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    let active = true;
+    const syncDemo = () => {
+      if (!demoActive) return;
+      void ensureJudgeDemoSnapshot().then((snap) => {
+        if (!active) return;
+        setInvoices(snap.invoices);
+        setProducts(snap.products);
+        const firstId = snap.invoices[0]?.id;
+        const detail = firstId ? (snap.invoiceDetails[firstId] ?? null) : null;
+        setSelectedDetail(detail);
+        setDraftLines(detail?.lines ?? []);
+        setVerifiedAmberFields(false);
+      });
+    };
+
+    syncDemo();
+    window.addEventListener(DEMO_UPDATED_EVENT, syncDemo);
     return () => {
+      active = false;
+      window.removeEventListener(DEMO_UPDATED_EVENT, syncDemo);
       if (pollTimerRef.current) {
         clearTimeout(pollTimerRef.current);
       }
     };
-  }, []);
+  }, [storeId, demoActive]);
 
   async function loadInvoiceDetail(invoiceId: string) {
     const res = await fetch(
@@ -398,6 +431,28 @@ export function PurchasesWorkspace({
     if (!selectedDetail) return false;
     setIsSavingLines(true);
     try {
+      if (demoActive) {
+        const snap = await ensureJudgeDemoSnapshot();
+        const existingDetail = snap.invoiceDetails[selectedDetail.invoice.id];
+        if (!existingDetail) return false;
+        const updatedDetail: InvoiceDetailResponse = {
+          ...existingDetail,
+          lines: draftLines,
+        };
+        await writeStoreSnapshot({
+          ...snap,
+          invoiceDetails: {
+            ...snap.invoiceDetails,
+            [selectedDetail.invoice.id]: updatedDetail,
+          },
+          updatedAtIso: new Date().toISOString(),
+        });
+        setSelectedDetail(updatedDetail);
+        setFeedback({ variant: "success", message: "Review changes saved locally." });
+        emitDemoSnapshotUpdated();
+        return true;
+      }
+
       const res = await fetch(
         `/api/stores/${storeId}/invoices/${selectedDetail.invoice.id}/lines`,
         {
@@ -453,6 +508,51 @@ export function PurchasesWorkspace({
     if (!selectedDetail) return;
     setFeedback(null);
 
+    if (hasAmberReview && !verifiedAmberFields) {
+      setFeedback({
+        variant: "warning",
+        message:
+          "Please review and check the confirmation box for all amber low-confidence / expiry cells before committing batches.",
+      });
+      return;
+    }
+
+    if (demoActive) {
+      setIsConfirming(true);
+      try {
+        const snap = await ensureJudgeDemoSnapshot();
+        const key =
+          confirmIdempotencyKeyRef.current ??
+          (confirmIdempotencyKeyRef.current = crypto.randomUUID());
+        const committed = applyDemoInvoiceConfirm(snap, {
+          invoiceId: selectedDetail.invoice.id,
+          lines: draftLines,
+          idempotencyKey: key,
+        });
+        await writeStoreSnapshot(committed.snapshot);
+        setSelectedDetail(committed.detail);
+        setDraftLines(committed.detail.lines);
+        setInvoices(committed.snapshot.invoices);
+        setProducts(committed.snapshot.products);
+        emitDemoSnapshotUpdated();
+        setFeedback({
+          variant: "success",
+          message: `Purchase confirmed atomically! Committed ${committed.detail.lines.length} FEFO batch(es) to inventory.`,
+        });
+      } catch (err) {
+        setFeedback({
+          variant: "danger",
+          message:
+            err instanceof Error
+              ? err.message
+              : "Invoice confirmation blocked under NEEDS_REVIEW.",
+        });
+      } finally {
+        setIsConfirming(false);
+      }
+      return;
+    }
+
     const saved = await saveLines();
     if (!saved) return;
 
@@ -504,6 +604,38 @@ export function PurchasesWorkspace({
 
   async function handleRejectInvoice() {
     if (!selectedDetail) return;
+    if (demoActive) {
+      const snap = await ensureJudgeDemoSnapshot();
+      const existing = snap.invoiceDetails[selectedDetail.invoice.id];
+      if (!existing) return;
+      const rejected = {
+        ...existing.invoice,
+        status: "REJECTED" as const,
+        updated_at: new Date().toISOString(),
+      };
+      const nextDetail: InvoiceDetailResponse = {
+        ...existing,
+        invoice: rejected,
+      };
+      await writeStoreSnapshot({
+        ...snap,
+        invoices: snap.invoices.map((i) =>
+          i.id === rejected.id ? rejected : i,
+        ),
+        invoiceDetails: {
+          ...snap.invoiceDetails,
+          [rejected.id]: nextDetail,
+        },
+      });
+      setSelectedDetail(nextDetail);
+      setInvoices((prev) =>
+        prev.map((i) => (i.id === rejected.id ? rejected : i)),
+      );
+      emitDemoSnapshotUpdated();
+      setFeedback({ variant: "warning", message: "Invoice rejected." });
+      return;
+    }
+
     const res = await fetch(
       `/api/stores/${storeId}/invoices/${selectedDetail.invoice.id}/reject`,
       { method: "POST" },
@@ -521,6 +653,19 @@ export function PurchasesWorkspace({
       (!l.quantity_purchased ||
         !l.units_per_purchase_unit ||
         !l.base_unit_label),
+  );
+
+  const hasAmberReview = useMemo(
+    () =>
+      draftLines.some(
+        (l) =>
+          l.review_status !== "REJECTED" &&
+          ((l.confidence !== null && l.confidence < 0.8) ||
+            !l.units_per_purchase_unit ||
+            !l.expiry_date ||
+            l.warnings.length > 0),
+      ),
+    [draftLines],
   );
 
   return (
@@ -548,7 +693,18 @@ export function PurchasesWorkspace({
             <CardTitle>{dict.purchases.uploadLabel}</CardTitle>
             <CardDescription>{dict.purchases.uploadHint}</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
+            <div className="border border-saffron/30 bg-saffron-soft/35 p-3 text-xs space-y-1.5">
+              <p className="font-semibold text-foreground">
+                Guided Bill Framing &amp; Anti-Glare Tips
+              </p>
+              <ul className="list-disc pl-4 space-y-0.5 text-ink-secondary">
+                <li>Place bill flat on counter; align all 4 corners inside frame.</li>
+                <li>Tilt phone slightly to avoid overhead bulb glare on glossy thermal/GST paper.</li>
+                <li>Single-page bills only; low-confidence cells highlight in amber under <code>NEEDS_REVIEW</code>.</li>
+              </ul>
+            </div>
+
             <form onSubmit={handleUploadAndExtract} className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="invoice-file-input">Supplier Bill File</Label>
@@ -556,6 +712,7 @@ export function PurchasesWorkspace({
                   id="invoice-file-input"
                   type="file"
                   accept="image/jpeg,image/png,image/webp,application/pdf"
+                  capture="environment"
                   onChange={(event) =>
                     setSelectedFile(event.target.files?.[0] ?? null)
                   }
@@ -566,11 +723,13 @@ export function PurchasesWorkspace({
                 variant="primary"
                 size="lg"
                 className="w-full"
-                disabled={isUploading || !selectedFile}
+                disabled={isUploading || !selectedFile || demoActive}
               >
-                {isUploading
-                  ? dict.purchases.uploadingCta
-                  : dict.purchases.uploadCta}
+                {demoActive
+                  ? "Sample NEEDS_REVIEW Bill Loaded →"
+                  : isUploading
+                    ? dict.purchases.uploadingCta
+                    : dict.purchases.uploadCta}
               </Button>
             </form>
           </CardContent>
@@ -687,22 +846,36 @@ export function PurchasesWorkspace({
                 const readOnly =
                   selectedDetail.invoice.status === "CONFIRMED" ||
                   selectedDetail.invoice.status === "REJECTED";
+                const lowConfidence =
+                  line.confidence !== null && line.confidence < 0.8;
+                const factorAmber = !readOnly && !line.units_per_purchase_unit;
+                const expiryAmber = !readOnly && !line.expiry_date;
 
                 return (
                   <div
                     key={line.id}
-                    className="rounded-none border border-border-warm bg-surface p-4 space-y-3"
+                    className={
+                      lowConfidence || factorAmber || expiryAmber
+                        ? "rounded-none border-2 border-amber-status bg-amber-soft/20 p-4 space-y-3"
+                        : "rounded-none border border-border-warm bg-surface p-4 space-y-3"
+                    }
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <span className="tabular-inr text-xs font-semibold text-ink-muted">
                           Line {line.line_number}
+                          {line.confidence !== null
+                            ? ` · OCR ${Math.round(line.confidence * 100)}%`
+                            : ""}
                         </span>
                         <p className="font-semibold text-foreground">
                           {line.raw_description}
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5">
+                        {lowConfidence ? (
+                          <Badge variant="amber">Low confidence</Badge>
+                        ) : null}
                         {conversionMissing ? (
                           <Badge variant="amber">Conversion required</Badge>
                         ) : (
@@ -716,7 +889,7 @@ export function PurchasesWorkspace({
                           </Badge>
                         )}
                         {line.warnings.map((w) => (
-                          <Badge key={w} variant="neutral">
+                          <Badge key={w} variant="amber">
                             {w}
                           </Badge>
                         ))}
@@ -844,6 +1017,11 @@ export function PurchasesWorkspace({
                           step="0.001"
                           disabled={readOnly}
                           placeholder="e.g. 24"
+                          className={
+                            factorAmber
+                              ? "border-amber-status bg-amber-soft/45 font-semibold"
+                              : undefined
+                          }
                           value={line.units_per_purchase_unit ?? ""}
                           onChange={(e) =>
                             updateDraftLine(line.id, {
@@ -901,6 +1079,11 @@ export function PurchasesWorkspace({
                           id={`expiry-${line.id}`}
                           type="date"
                           disabled={readOnly}
+                          className={
+                            expiryAmber
+                              ? "border-amber-status bg-amber-soft/45"
+                              : undefined
+                          }
                           value={line.expiry_date ?? ""}
                           onChange={(e) =>
                             updateDraftLine(line.id, {
@@ -936,34 +1119,56 @@ export function PurchasesWorkspace({
           </CardContent>
 
           {selectedDetail.invoice.status === "NEEDS_REVIEW" ? (
-            <CardFooter className="flex flex-wrap justify-between gap-3">
-              <div className="flex flex-wrap gap-2">
+            <CardFooter className="flex flex-col items-stretch gap-3">
+              {hasAmberReview ? (
+                <label className="flex items-start gap-2.5 border border-amber-status bg-amber-soft/35 p-3 text-xs font-medium text-foreground cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={verifiedAmberFields}
+                    onChange={(e) => setVerifiedAmberFields(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-forest"
+                  />
+                  <span>
+                    I verified all amber low-confidence cells, pack conversion
+                    factors, and expiry dates for atomic FEFO batch commit.
+                  </span>
+                </label>
+              ) : null}
+
+              <div className="flex flex-wrap justify-between gap-3">
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isSavingLines || isConfirming}
+                    onClick={() => void saveLines()}
+                  >
+                    {dict.purchases.saveLinesCta}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="danger"
+                    disabled={isSavingLines || isConfirming}
+                    onClick={() => void handleRejectInvoice()}
+                  >
+                    {dict.purchases.rejectInvoiceCta}
+                  </Button>
+                </div>
                 <Button
                   type="button"
-                  variant="outline"
-                  disabled={isSavingLines || isConfirming}
-                  onClick={() => void saveLines()}
+                  variant="primary"
+                  size="lg"
+                  disabled={
+                    isConfirming ||
+                    isSavingLines ||
+                    hasMissingConversion ||
+                    (hasAmberReview && !verifiedAmberFields)
+                  }
+                  onClick={() => void handleConfirmPurchase()}
                 >
-                  {dict.purchases.saveLinesCta}
-                </Button>
-                <Button
-                  type="button"
-                  variant="danger"
-                  disabled={isSavingLines || isConfirming}
-                  onClick={() => void handleRejectInvoice()}
-                >
-                  {dict.purchases.rejectInvoiceCta}
+                  {dict.purchases.confirmPurchaseCta}
                 </Button>
               </div>
-              <Button
-                type="button"
-                variant="primary"
-                size="lg"
-                disabled={isConfirming || isSavingLines || hasMissingConversion}
-                onClick={() => void handleConfirmPurchase()}
-              >
-                {dict.purchases.confirmPurchaseCta}
-              </Button>
             </CardFooter>
           ) : null}
         </Card>

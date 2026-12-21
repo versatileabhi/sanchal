@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils/cn";
 
 export interface CommandRouteItem {
@@ -98,14 +99,15 @@ export function CommandSearch({
         </kbd>
       </button>
 
-      {open ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Quick workspace search"
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-20 backdrop-blur-xs"
-          onClick={() => setOpen(false)}
-        >
+      {open && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Quick workspace search"
+              className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-20"
+              onClick={() => setOpen(false)}
+            >
           <div
             className="w-full max-w-md overflow-hidden rounded-none border border-border-strong bg-surface shadow-2xl animate-gf-enter"
             onClick={(e) => e.stopPropagation()}
@@ -178,8 +180,10 @@ export function CommandSearch({
               )}
             </div>
           </div>
-        </div>
-      ) : null}
+        </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

@@ -2,9 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { SalesTelemetryChart } from "@/components/dashboard/sales-telemetry-chart";
+import { DashboardLazyPanels } from "@/components/dashboard/dashboard-lazy-panels";
 import { MerchantShell } from "@/components/layout/merchant-shell";
-import { StoreShareCard } from "@/components/storefront/store-share-card";
 import {
   Alert,
   Badge,
@@ -20,16 +19,170 @@ import {
   getTodayRecordedSalesSummary,
   listCounterSales,
 } from "@/features/counter-sales/service";
-import { getStoreHealthReport } from "@/features/health/service";
+import {
+  calculateStoreHealthScore,
+  getStoreHealthReport,
+} from "@/features/health/service";
+import { createJudgeDemoSnapshot } from "@/lib/demo/judge-preset";
+import { isServerDemoRequested } from "@/lib/demo/server-mode";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { getRequestLanguage } from "@/lib/i18n/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatINR } from "@/lib/utils/currency";
 
-async function DashboardContent() {
+async function DashboardContent({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await connection();
   const fallbackLang = await getRequestLanguage();
+  const demoRequested = await isServerDemoRequested(searchParams);
+
+  if (demoRequested) {
+    const demo = createJudgeDemoSnapshot();
+    const dict = getDictionary(fallbackLang);
+    const healthReport = calculateStoreHealthScore(demo.products, {
+      expiryWindowDays: 14,
+    });
+    const totalSales = demo.sales.reduce((acc, s) => acc + s.grand_total, 0);
+    const appBaseUrl =
+      process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000";
+
+    return (
+      <MerchantShell
+        storeId={demo.storeId}
+        storeName={demo.storeName}
+        storeSlug={demo.storeSlug}
+        role="OWNER"
+        language={fallbackLang}
+        activeRoute="dashboard"
+      >
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border border-border-warm bg-surface px-6 py-5">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-xs text-ink-muted tabular-inr">
+                <span className="h-2 w-2 bg-forest animate-gf-pulse" />
+                <span>Judge Demo Preset · Offline-First Ready</span>
+              </div>
+              <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                {demo.storeName}
+              </h1>
+              <p className="text-sm text-ink-secondary">
+                15 SKUs · 2 near-expiry FEFO batches · 3 Khata customers · 1 NEEDS_REVIEW bill
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/purchases?demo=1"
+                className="inline-flex min-h-11 items-center justify-center border border-border-strong bg-surface px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-sandstone"
+              >
+                {dict.nav.purchases}
+              </Link>
+              <Link
+                href="/quick-sale?demo=1"
+                className="inline-flex min-h-12 items-center justify-center bg-saffron px-5 py-3 text-base font-semibold text-white transition-all duration-150 hover:bg-saffron-hover"
+              >
+                {dict.dashboard.quickSaleCta}
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-12">
+            <Card className="md:col-span-5 border-border-strong">
+              <CardHeader>
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle>{dict.dashboard.recordedSalesLabel}</CardTitle>
+                  <Badge variant="forest" className="tabular-inr">
+                    {demo.sales.length} sales
+                  </Badge>
+                </div>
+                <CardDescription>Judge Demo local ledger</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="tabular-inr font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-foreground">
+                  {formatINR(totalSales)}
+                </div>
+                <p className="text-xs leading-relaxed text-ink-muted">
+                  {dict.dashboard.dataCoverageNote}
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="md:col-span-4">
+              <CardHeader>
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle>{dict.insights.overallTitle}</CardTitle>
+                  <Badge
+                    variant={
+                      healthReport.status === "COMPLETE"
+                        ? "forest"
+                        : healthReport.status === "PROVISIONAL"
+                          ? "amber"
+                          : "neutral"
+                    }
+                  >
+                    {healthReport.status}
+                  </Badge>
+                </div>
+                <CardDescription className="tabular-inr">
+                  {healthReport.stockReadiness.lowStockItems.length} low-stock ·{" "}
+                  {healthReport.expiryExposure.nearExpiryBatches.length} near-expiry
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="tabular-inr font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-foreground">
+                  {healthReport.overallScore !== null
+                    ? `${healthReport.overallScore}/100`
+                    : "—"}
+                </div>
+                <Link
+                  href="/insights?demo=1"
+                  className="inline-flex text-xs font-semibold text-saffron-ink hover:underline"
+                >
+                  Open {dict.nav.insights} &amp; {dict.insights.saathiTitle} →
+                </Link>
+              </CardContent>
+            </Card>
+
+            <Card className="md:col-span-3">
+              <CardHeader>
+                <CardTitle>Demo Workspace</CardTitle>
+                <CardDescription className="font-mono text-xs">
+                  /{demo.storeSlug}
+                </CardDescription>
+              </CardHeader>
+              <CardFooter className="gap-2">
+                <Link
+                  href="/khata?demo=1"
+                  className="inline-flex min-h-9 flex-1 items-center justify-center border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-sandstone"
+                >
+                  {dict.nav.khata}
+                </Link>
+                <Link
+                  href="/inventory?demo=1"
+                  className="inline-flex min-h-9 flex-1 items-center justify-center border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-sandstone"
+                >
+                  {dict.nav.inventory}
+                </Link>
+              </CardFooter>
+            </Card>
+          </div>
+
+          <DashboardLazyPanels
+            sales={demo.sales}
+            recordedSalesLabel={dict.dashboard.recordedSalesLabel}
+            storeId={demo.storeId}
+            slug={demo.storeSlug}
+            initialIsPublic
+            appBaseUrl={appBaseUrl}
+            canEditSettings={false}
+          />
+        </div>
+      </MerchantShell>
+    );
+  }
 
   if (!hasSupabasePublicConfig()) {
     const dict = getDictionary(fallbackLang);
@@ -83,7 +236,6 @@ async function DashboardContent() {
       activeRoute="dashboard"
     >
       <div className="flex flex-col gap-6">
-        {/* Top Command Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-none border border-border-warm bg-surface px-6 py-5">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs text-ink-muted tabular-inr">
@@ -108,14 +260,13 @@ async function DashboardContent() {
             </Link>
             <Link
               href="/quick-sale"
-              className="inline-flex min-h-12 items-center justify-center rounded-none bg-saffron px-5 py-3 text-base font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_14px_rgba(232,108,50,0.28)] transition-all duration-150 hover:bg-saffron-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+              className="inline-flex min-h-12 items-center justify-center rounded-none bg-saffron px-5 py-3 text-base font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_14px_rgba(26,115,232,0.28)] transition-all duration-150 hover:bg-saffron-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
             >
               {dict.dashboard.quickSaleCta}
             </Link>
           </div>
         </div>
 
-        {/* 3-Card Telemetry KPI Strip */}
         <div className="grid gap-4 md:grid-cols-12">
           <Card className="md:col-span-5 border-border-strong">
             <CardHeader>
@@ -230,14 +381,9 @@ async function DashboardContent() {
           </Card>
         </div>
 
-        {/* 7-Day Telemetry Chart & Payment Mix */}
-        <SalesTelemetryChart
+        <DashboardLazyPanels
           sales={recentSales}
           recordedSalesLabel={dict.dashboard.recordedSalesLabel}
-        />
-
-        {/* Public QR Store Catalogue */}
-        <StoreShareCard
           storeId={store.id}
           slug={store.slug}
           initialIsPublic={store.is_public}
@@ -249,7 +395,11 @@ async function DashboardContent() {
   );
 }
 
-export default function DashboardPage() {
+export default function DashboardPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   return (
     <div className="flex min-h-screen flex-col">
       <Suspense
@@ -259,7 +409,7 @@ export default function DashboardPage() {
           </div>
         }
       >
-        <DashboardContent />
+        <DashboardContent searchParams={searchParams} />
       </Suspense>
     </div>
   );

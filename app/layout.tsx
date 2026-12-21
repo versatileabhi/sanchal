@@ -1,17 +1,10 @@
 import type { Metadata } from "next";
 import {
-  Inter,
   Plus_Jakarta_Sans,
   Tiro_Devanagari_Hindi,
   Tiro_Devanagari_Marathi,
 } from "next/font/google";
 import "./globals.css";
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  display: "swap",
-});
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
@@ -35,9 +28,9 @@ const tiroDevanagariHindi = Tiro_Devanagari_Hindi({
 });
 
 export const metadata: Metadata = {
-  title: "GallaFlow — Retail OS for Neighbourhood Stores",
+  title: "GallaFlow — Offline-First Kirana OS & Mobile Command Center",
   description:
-    "AI-first, vernacular-first dark telemetry operating system for Indian neighbourhood kirana stores.",
+    "Offline-first, bilingual (English + Marathi) retail operating system for Indian neighbourhood kirana stores.",
   icons: {
     icon: [
       { url: "/brand/gallaflow-avatar.png", type: "image/png" },
@@ -59,7 +52,7 @@ export default function RootLayout({
       lang="en"
       data-theme="light"
       suppressHydrationWarning
-      className={`${inter.variable} ${plusJakartaSans.variable} ${tiroDevanagariMarathi.variable} ${tiroDevanagariHindi.variable} h-full antialiased`}
+      className={`${plusJakartaSans.variable} ${tiroDevanagariMarathi.variable} ${tiroDevanagariHindi.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
