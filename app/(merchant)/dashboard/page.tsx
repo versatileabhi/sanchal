@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { DashboardLazyPanels } from "@/components/dashboard/dashboard-lazy-panels";
+import { DashboardVoiceHero } from "@/components/dashboard/dashboard-voice-hero";
 import { MerchantShell } from "@/components/layout/merchant-shell";
 import {
   Alert,
@@ -25,6 +26,7 @@ import {
   calculateStoreHealthScore,
   getStoreHealthReport,
 } from "@/features/health/service";
+import { listStoreCustomers } from "@/features/khata/service";
 import { createJudgeDemoSnapshot } from "@/lib/demo/judge-preset";
 import { isServerDemoRequested } from "@/lib/demo/server-mode";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -90,6 +92,13 @@ async function DashboardContent({
               </Link>
             </div>
           </div>
+
+          <DashboardVoiceHero
+            storeId={demo.storeId}
+            language={fallbackLang}
+            initialProducts={demo.products}
+            initialCustomers={demo.customers}
+          />
 
           <div className="grid gap-4 md:grid-cols-12">
             <Card className="md:col-span-5 border-border-strong">
@@ -218,14 +227,21 @@ async function DashboardContent({
   const dict = getDictionary(language);
   const { store, role } = context.activeStore;
 
-  const [salesSummary, recentSales, healthReport, { products }, clearanceOffers] =
-    await Promise.all([
-      getTodayRecordedSalesSummary(supabase, store.id),
-      listCounterSales(supabase, store.id, { limit: 40 }),
-      getStoreHealthReport(supabase, store.id, { expiryWindowDays: 14 }),
-      listStoreCatalog(supabase, store.id),
-      listStoreClearanceOffers(supabase, store.id),
-    ]);
+  const [
+    salesSummary,
+    recentSales,
+    healthReport,
+    { products },
+    clearanceOffers,
+    customers,
+  ] = await Promise.all([
+    getTodayRecordedSalesSummary(supabase, store.id),
+    listCounterSales(supabase, store.id, { limit: 40 }),
+    getStoreHealthReport(supabase, store.id, { expiryWindowDays: 14 }),
+    listStoreCatalog(supabase, store.id),
+    listStoreClearanceOffers(supabase, store.id),
+    listStoreCustomers(supabase, store.id),
+  ]);
 
   const lastUpdatedText = new Date(salesSummary.lastUpdatedIso).toLocaleString(
     "en-IN",
@@ -243,6 +259,10 @@ async function DashboardContent({
       role={role}
       language={language}
       activeRoute="dashboard"
+      initialTodaySummary={{
+        totalAmount: salesSummary.totalAmount,
+        billCount: salesSummary.saleCount,
+      }}
     >
       <div className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-none border border-border-warm bg-surface px-6 py-5">
@@ -275,6 +295,13 @@ async function DashboardContent({
             </Link>
           </div>
         </div>
+
+        <DashboardVoiceHero
+          storeId={store.id}
+          language={language}
+          initialProducts={products}
+          initialCustomers={customers}
+        />
 
         <div className="grid gap-4 md:grid-cols-12">
           <Card className="md:col-span-5 border-border-strong">

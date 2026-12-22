@@ -11,6 +11,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   Alert,
   Badge,
@@ -18,18 +19,101 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
   Input,
   Label,
 } from "@/components/ui";
 import { WorkspaceErrorBoundary } from "@/components/ui/error-boundary";
+import {
+  PENDING_VOICE_DRAFT_PREFIX,
+  type PendingVoiceDraftPayload,
+} from "@/components/dashboard/dashboard-voice-hero";
+import { emitSalesSummaryUpdated } from "@/components/layout/today-summary-bar";
 
 const LazyVoiceCheckoutSheet = dynamic(
   () => import("@/components/voice-checkout/voice-checkout-sheet"),
   { ssr: false },
 );
+const LazyUpiIntentQr = dynamic(
+  () => import("@/components/khata/upi-intent-qr"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[120px] w-[120px] border border-border-warm bg-sandstone/40" />
+    ),
+  },
+);
+
+function getCategoryEmoji(categoryName: string | null | undefined): string {
+  const lower = (categoryName ?? "").toLowerCase();
+  if (lower.includes("dairy") || lower.includes("milk") || lower.includes("bakery")) {
+    return "🥛";
+  }
+  if (lower.includes("oil")) return "🫗";
+  if (lower.includes("grain") || lower.includes("staple") || lower.includes("rice")) {
+    return "🌾";
+  }
+  if (lower.includes("snack") || lower.includes("biscuit")) return "🍪";
+  if (lower.includes("beverage") || lower.includes("tea")) return "☕";
+  return "📦";
+}
+
+function nowPerfMs(): number {
+  return typeof performance !== "undefined" ? performance.now() : 0;
+}
+
+function buildQuickSaleNumber(isDemo: boolean): string {
+  return `GF-${isDemo ? "DEMO" : "POS"}-${Math.floor(100 + Math.random() * 900)}`;
+}
+
+function computeRecentFrequentProducts(
+  products: ProductCatalogItem[],
+  sales: CounterSaleWithItems[],
+  cutoffMs: number,
+): ProductCatalogItem[] {
+  const freqMap = new Map<string, number>();
+
+  for (const sale of sales) {
+    const createdMs = Date.parse(sale.created_at);
+    if (Number.isFinite(createdMs) && createdMs < cutoffMs) continue;
+    for (const item of sale.items) {
+      freqMap.set(
+        item.product_id,
+        (freqMap.get(item.product_id) ?? 0) + Number(item.quantity_base_units || 0),
+      );
+    }
+  }
+
+  const activeProducts = products.filter((p) => p.quantityAvailableBaseUnits > 0);
+  const ordered: ProductCatalogItem[] = [];
+  const seen = new Set<string>();
+
+  const rankedIds = Array.from(freqMap.entries())
+    .sort((a, b) => b[1] - a[1])
+    .map(([pid]) => pid);
+
+  for (const pid of rankedIds) {
+    const found = activeProducts.find((p) => p.id === pid);
+    if (found && !seen.has(found.id)) {
+      seen.add(found.id);
+      ordered.push(found);
+      if (ordered.length >= 6) break;
+    }
+  }
+
+  if (ordered.length < 6) {
+    for (const prod of activeProducts) {
+      if (!seen.has(prod.id)) {
+        seen.add(prod.id);
+        ordered.push(prod);
+        if (ordered.length >= 6) break;
+      }
+    }
+  }
+
+  return ordered;
+}
 import {
   DEMO_UPDATED_EVENT,
   emitDemoSnapshotUpdated,
@@ -163,6 +247,7 @@ export function QuickSaleWorkspace({
   const deferredSearch = useDeferredValue(searchQuery);
   const [skuVisibleLimit, setSkuVisibleLimit] = useState(12);
   const [salesVisibleLimit, setSalesVisibleLimit] = useState(10);
+  const [recentCutoffMs] = useState(() => Date.now() - 30 * 86_400_000);
 
   const initialClearanceProd = searchParams?.get("clearanceProductId") ?? null;
   const initialClearanceBatch = searchParams?.get("clearanceBatchId") ?? null;
@@ -205,7 +290,44 @@ export function QuickSaleWorkspace({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [confirmation, setConfirmation] =
     useState<SaleConfirmationDetails | null>(null);
+  const [receiptModalOpen, setReceiptModalOpen] = useState(false);
   const [copiedReceipt, setCopiedReceipt] = useState(false);
+
+  // Consume optional pending voice draft transferred from Dashboard Bol Ke Bill hero
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    queueMicrotask(() => {
+      try {
+        const storageKey = `${PENDING_VOICE_DRAFT_PREFIX}${storeId}`;
+        const raw = window.sessionStorage.getItem(storageKey);
+        if (!raw) return;
+        window.sessionStorage.removeItem(storageKey);
+        const parsed = JSON.parse(raw) as PendingVoiceDraftPayload;
+        if (Array.isArray(parsed.items) && parsed.items.length > 0) {
+          setCartItems(
+            parsed.items.map((item) => ({
+              productId: item.productId,
+              quantityBaseUnits: item.quantityBaseUnits,
+              clearanceOfferId: null,
+              batchId: null,
+            })),
+          );
+        }
+        if (parsed.customerId) {
+          setSelectedCustomerId(parsed.customerId);
+        }
+        if (parsed.paymentMode) {
+          setPaymentMode(parsed.paymentMode);
+          if (parsed.paymentMode === "SPLIT") {
+            setSplitPresetAmounts({});
+            setSplitSheetOpen(true);
+          }
+        }
+      } catch {
+        // Ignore malformed draft
+      }
+    });
+  }, [storeId]);
 
   // Instant hydration from local IndexedDB/localStorage snapshot
   useEffect(() => {
@@ -321,6 +443,12 @@ export function QuickSaleWorkspace({
   const visibleSales = useMemo(
     () => sales.slice(0, salesVisibleLimit),
     [sales, salesVisibleLimit],
+  );
+
+  // Top 6 frequently sold products over the last 30 days (with active fallback)
+  const recentProducts = useMemo(
+    () => computeRecentFrequentProducts(products, sales, recentCutoffMs),
+    [products, sales, recentCutoffMs],
   );
 
   const selectedProduct = useMemo(
@@ -501,6 +629,53 @@ export function QuickSaleWorkspace({
     resetDraftKey();
   }
 
+  function quickAddProductToCart(product: ProductCatalogItem) {
+    if (product.quantityAvailableBaseUnits <= 0) return;
+    setErrorMessage(null);
+    setSelectedProductId(product.id);
+    const offer = activeOfferByProductId.get(product.id);
+    const eligibleOffer =
+      offer &&
+      product.batches.some(
+        (b) =>
+          b.id === offer.batch_id &&
+          b.status === "ACTIVE" &&
+          b.quantity_on_hand > 0,
+      )
+        ? offer
+        : null;
+    setUseClearanceOffer(Boolean(eligibleOffer));
+    setSelectedBatchId(eligibleOffer?.batch_id ?? null);
+
+    setCartItems((prev) => {
+      const existingIdx = prev.findIndex(
+        (c) =>
+          c.productId === product.id &&
+          c.clearanceOfferId === (eligibleOffer?.id ?? null),
+      );
+      if (existingIdx >= 0) {
+        const next = [...prev];
+        next[existingIdx] = {
+          ...next[existingIdx],
+          quantityBaseUnits: Number(
+            (next[existingIdx].quantityBaseUnits + 1).toFixed(3),
+          ),
+        };
+        return next;
+      }
+      return [
+        ...prev,
+        {
+          productId: product.id,
+          quantityBaseUnits: 1,
+          clearanceOfferId: eligibleOffer?.id ?? null,
+          batchId: eligibleOffer?.batch_id ?? null,
+        },
+      ];
+    });
+    resetDraftKey();
+  }
+
   function load850SplitPayDemoPreset() {
     setErrorMessage(null);
     setConfirmation(null);
@@ -573,7 +748,7 @@ export function QuickSaleWorkspace({
     splitAllocations?: SplitPaymentAllocationInput[];
     customerIdOverride?: string | null;
   }) {
-    const tapStart = performance.now();
+    const tapStart = nowPerfMs();
     setErrorMessage(null);
     setConfirmation(null);
 
@@ -651,9 +826,7 @@ export function QuickSaleWorkspace({
 
     try {
       const firstLine = resolvedBillTotals.lines[0];
-      const saleNumber = `GF-${demoActive ? "DEMO" : "POS"}-${Math.floor(
-        100 + Math.random() * 900,
-      )}`;
+      const saleNumber = buildQuickSaleNumber(demoActive);
 
       const khataShareRupees =
         options.mode === "KHATA"
@@ -695,7 +868,7 @@ export function QuickSaleWorkspace({
         idempotencyKey: activeKey,
       });
 
-      recordCheckoutLatencySample(storeId, performance.now() - tapStart);
+      recordCheckoutLatencySample(storeId, nowPerfMs() - tapStart);
 
       const khataReceipt =
         khataShareRupees > 0 && targetCustomer
@@ -752,6 +925,7 @@ export function QuickSaleWorkspace({
         setBaseKhataEntries(applied.snapshot.khataEntries);
         setClearanceOffers(applied.snapshot.clearanceOffers ?? []);
         emitDemoSnapshotUpdated();
+        emitSalesSummaryUpdated(storeId);
 
         setConfirmation({
           saleNumber: applied.sale.sale_number,
@@ -770,6 +944,7 @@ export function QuickSaleWorkspace({
           khataReceipt,
           allocations: applied.allocations,
         });
+        setReceiptModalOpen(true);
 
         setQuantity("1");
         setCartItems([]);
@@ -781,6 +956,7 @@ export function QuickSaleWorkspace({
       }
 
       if (browserOffline) {
+        emitSalesSummaryUpdated(storeId);
         setConfirmation({
           saleNumber,
           originalSubtotal: fromPaise(resolvedBillTotals.originalSubtotalPaise),
@@ -807,6 +983,7 @@ export function QuickSaleWorkspace({
           khataReceipt,
           allocations: allAllocPreviews,
         });
+        setReceiptModalOpen(true);
         setQuantity("1");
         setCartItems([]);
         setUseClearanceOffer(false);
@@ -900,6 +1077,8 @@ export function QuickSaleWorkspace({
           khataReceipt,
           allocations: resultData.allocations,
         });
+        setReceiptModalOpen(true);
+        emitSalesSummaryUpdated(storeId);
         await refreshOnlineData();
       } else {
         setConfirmation({
@@ -920,6 +1099,8 @@ export function QuickSaleWorkspace({
           khataReceipt,
           allocations: allAllocPreviews,
         });
+        setReceiptModalOpen(true);
+        emitSalesSummaryUpdated(storeId);
       }
 
       setQuantity("1");
@@ -949,13 +1130,16 @@ export function QuickSaleWorkspace({
     setErrorMessage(null);
   }
 
-  async function handleConfirmSale(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function triggerCheckoutAction() {
     if (paymentMode === "SPLIT") {
       setSplitSheetOpen(true);
       return;
     }
-    if (paymentMode === "KHATA" && cartItems.length > 0 && voiceKhataCountdownSec === null) {
+    if (
+      paymentMode === "KHATA" &&
+      cartItems.length > 0 &&
+      voiceKhataCountdownSec === null
+    ) {
       // 4-second Undo toast guard before posting Khata credit mutation
       let remaining = 4;
       setVoiceKhataCountdownSec(4);
@@ -976,6 +1160,11 @@ export function QuickSaleWorkspace({
       return;
     }
     await executeCounterSaleSubmit({ mode: paymentMode });
+  }
+
+  async function handleConfirmSale(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await triggerCheckoutAction();
   }
 
   function buildReceiptText(rec: SaleConfirmationDetails): string {
@@ -1015,7 +1204,7 @@ export function QuickSaleWorkspace({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-28 md:pb-24">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold text-foreground">
@@ -1045,6 +1234,46 @@ export function QuickSaleWorkspace({
             {dict.nav.inventory} →
           </Link>
         </Alert>
+      ) : null}
+
+      {/* Frequently Sold 1-Tap Grid */}
+      {recentProducts.length > 0 ? (
+        <section aria-label={dict.mobileUx.frequentlySoldTitle} className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-ink-secondary">
+              {dict.mobileUx.frequentlySoldTitle}
+            </h2>
+            <span className="text-xs font-medium text-ink-muted">
+              1-tap add
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+            {recentProducts.map((product) => {
+              const activeOffer = activeOfferByProductId.get(product.id);
+              const unitPrice = activeOffer
+                ? activeOffer.clearance_unit_price
+                : product.selling_price;
+              return (
+                <button
+                  key={product.id}
+                  type="button"
+                  onClick={() => quickAddProductToCart(product)}
+                  className="min-h-24 flex flex-col items-center justify-between gap-1.5 rounded-none border-2 border-border-warm bg-surface p-3 text-center transition-all hover:border-saffron hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron active:scale-[0.98]"
+                >
+                  <span aria-hidden="true" className="text-2xl leading-none">
+                    {getCategoryEmoji(product.categoryName)}
+                  </span>
+                  <span className="line-clamp-2 text-xs sm:text-sm font-bold leading-snug text-foreground">
+                    {product.name}
+                  </span>
+                  <span className="tabular-inr text-base sm:text-lg font-bold text-saffron">
+                    {formatINR(unitPrice)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       ) : null}
 
       {errorMessage ? <Alert variant="danger">{errorMessage}</Alert> : null}
@@ -1252,7 +1481,7 @@ export function QuickSaleWorkspace({
                     ].join(" ")}
                   >
                     <div className="flex w-full items-start justify-between gap-2">
-                      <span className="font-semibold text-foreground leading-snug">
+                      <span className="text-lg font-bold text-foreground leading-snug">
                         {product.name}
                       </span>
                       <div className="flex gap-1 shrink-0">
@@ -1268,11 +1497,11 @@ export function QuickSaleWorkspace({
                         ) : null}
                       </div>
                     </div>
-                    <div className="mt-2 flex w-full items-baseline justify-between gap-2 text-xs">
-                      <span className="tabular-inr font-semibold text-saffron-hover">
+                    <div className="mt-2 flex w-full items-baseline justify-between gap-2 text-sm">
+                      <span className="tabular-inr text-xl font-bold text-saffron-hover">
                         {activeOffer ? (
                           <>
-                            <span className="line-through text-ink-muted mr-1">
+                            <span className="line-through text-ink-muted mr-1 text-sm">
                               {formatINR(product.selling_price)}
                             </span>
                             {formatINR(activeOffer.clearance_unit_price)}
@@ -1280,9 +1509,11 @@ export function QuickSaleWorkspace({
                         ) : (
                           formatINR(product.selling_price)
                         )}{" "}
-                        / {product.base_unit_label}
+                        <span className="text-xs font-semibold text-ink-secondary">
+                          / {product.base_unit_label}
+                        </span>
                       </span>
-                      <span className="tabular-inr text-forest font-medium">
+                      <span className="tabular-inr text-xs font-semibold text-forest">
                         {formatBaseQuantity(
                           product.quantityAvailableBaseUnits,
                           product.base_unit_label,
@@ -1447,41 +1678,114 @@ export function QuickSaleWorkspace({
                 </div>
               ) : null}
 
-              <div className="space-y-2">
-                <Label>{dict.quickSale.paymentModeLabel}</Label>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <Button
+              <div className="space-y-2.5">
+                <Label className="text-base font-bold">
+                  {dict.quickSale.paymentModeLabel}
+                </Label>
+                <div className="space-y-2.5">
+                  <button
                     type="button"
-                    variant={paymentMode === "CASH" ? "primary" : "outline"}
-                    onClick={() => setPaymentMode("CASH")}
+                    disabled={isSubmitting}
+                    onClick={() => {
+                      setPaymentMode("CASH");
+                      if (resolvedBillTotals.lines.length > 0 && !isSubmitting) {
+                        void executeCounterSaleSubmit({ mode: "CASH" });
+                      }
+                    }}
+                    className={[
+                      "min-h-16 w-full rounded-none border-2 p-4 text-left transition-all flex items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest",
+                      paymentMode === "CASH"
+                        ? "border-forest bg-forest-soft/60"
+                        : "border-border-warm bg-surface hover:border-forest hover:bg-forest-soft/30",
+                    ].join(" ")}
                   >
-                    {dict.quickSale.cashLabel}
-                  </Button>
-                  <Button
+                    <span aria-hidden="true" className="text-3xl leading-none">
+                      💵
+                    </span>
+                    <span className="flex-1">
+                      <span className="block text-xl font-bold text-foreground">
+                        {dict.quickSale.cashLabel}
+                      </span>
+                      <span className="devanagari-plus2 block text-sm text-ink-secondary">
+                        {dict.mobileUx.cashSub}
+                      </span>
+                    </span>
+                  </button>
+
+                  <button
                     type="button"
-                    variant={paymentMode === "UPI" ? "secondary" : "outline"}
                     onClick={() => setPaymentMode("UPI")}
+                    className={[
+                      "min-h-16 w-full rounded-none border-2 p-4 text-left transition-all flex items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron",
+                      paymentMode === "UPI"
+                        ? "border-saffron bg-saffron-soft/60"
+                        : "border-border-warm bg-surface hover:border-saffron hover:bg-saffron-soft/30",
+                    ].join(" ")}
                   >
-                    {dict.quickSale.upiLabel}
-                  </Button>
-                  <Button
+                    <span aria-hidden="true" className="text-3xl leading-none">
+                      📱
+                    </span>
+                    <span className="flex-1">
+                      <span className="block text-xl font-bold text-foreground">
+                        {dict.quickSale.upiLabel}
+                      </span>
+                      <span className="block text-sm text-ink-secondary">
+                        {dict.mobileUx.upiSub}
+                      </span>
+                    </span>
+                  </button>
+
+                  <button
                     type="button"
-                    variant={paymentMode === "KHATA" ? "secondary" : "outline"}
                     onClick={() => setPaymentMode("KHATA")}
+                    className={[
+                      "min-h-16 w-full rounded-none border-2 p-4 text-left transition-all flex items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-status",
+                      paymentMode === "KHATA"
+                        ? "border-amber-status bg-amber-soft/70"
+                        : "border-border-warm bg-surface hover:border-amber-status hover:bg-amber-soft/30",
+                    ].join(" ")}
                   >
-                    {dict.nav.khata}
-                  </Button>
-                  <Button
+                    <span aria-hidden="true" className="text-3xl leading-none">
+                      📖
+                    </span>
+                    <span className="flex-1">
+                      <span className="block text-xl font-bold text-foreground">
+                        {dict.mobileUx.khataTitle}
+                      </span>
+                      <span className="devanagari-plus2 block text-sm text-ink-secondary">
+                        {dict.mobileUx.khataSub}
+                      </span>
+                    </span>
+                  </button>
+
+                  <button
                     type="button"
-                    variant={paymentMode === "SPLIT" ? "primary" : "outline"}
                     onClick={() => {
                       setPaymentMode("SPLIT");
                       setSplitPresetAmounts({});
-                      setSplitSheetOpen(true);
+                      if (resolvedBillTotals.lines.length > 0) {
+                        setSplitSheetOpen(true);
+                      }
                     }}
+                    className={[
+                      "min-h-16 w-full rounded-none border-2 p-4 text-left transition-all flex items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron",
+                      paymentMode === "SPLIT"
+                        ? "border-saffron bg-saffron-soft/60"
+                        : "border-border-warm bg-surface hover:border-saffron hover:bg-saffron-soft/30",
+                    ].join(" ")}
                   >
-                    {dict.splitPay.modeLabel}
-                  </Button>
+                    <span aria-hidden="true" className="text-3xl leading-none">
+                      🔀
+                    </span>
+                    <span className="flex-1">
+                      <span className="block text-xl font-bold text-foreground">
+                        {dict.mobileUx.splitTitle}
+                      </span>
+                      <span className="block text-sm text-ink-secondary">
+                        {dict.mobileUx.splitSub}
+                      </span>
+                    </span>
+                  </button>
                 </div>
               </div>
 
@@ -1545,12 +1849,20 @@ export function QuickSaleWorkspace({
               {paymentMode === "UPI" ? (
                 <div className="rounded-none border border-border-warm bg-sandstone/40 p-3 space-y-2.5">
                   {upiDeepLink ? (
-                    <a
-                      href={upiDeepLink}
-                      className="inline-flex min-h-9 items-center justify-center border border-saffron bg-saffron-soft px-3 py-1.5 text-xs font-semibold text-saffron-ink hover:bg-saffron hover:text-white transition-colors"
-                    >
-                      Open UPI App Intent (INITIATED) →
-                    </a>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <WorkspaceErrorBoundary fallbackTitle="UPI QR unavailable">
+                        <LazyUpiIntentQr
+                          upiUri={upiDeepLink}
+                          label={`UPI QR ${formatINR(computedTotal)}`}
+                        />
+                      </WorkspaceErrorBoundary>
+                      <a
+                        href={upiDeepLink}
+                        className="inline-flex min-h-11 items-center justify-center border border-saffron bg-saffron-soft px-3 py-2 text-sm font-semibold text-saffron-ink hover:bg-saffron hover:text-white transition-colors"
+                      >
+                        Open UPI App Intent (INITIATED) →
+                      </a>
+                    </div>
                   ) : null}
                   <label className="flex items-start gap-2.5 text-sm font-medium text-foreground cursor-pointer">
                     <input
@@ -1575,7 +1887,7 @@ export function QuickSaleWorkspace({
                     {dict.quickSale.totalLabel}
                   </span>
                   {resolvedBillTotals.clearanceDiscountPaise > 0 ? (
-                    <span className="tabular-inr text-[11px] font-semibold text-forest">
+                    <span className="tabular-inr text-xs font-semibold text-forest">
                       Includes -
                       {formatINR(
                         fromPaise(resolvedBillTotals.clearanceDiscountPaise),
@@ -1589,26 +1901,6 @@ export function QuickSaleWorkspace({
                 </span>
               </div>
             </CardContent>
-
-            <CardFooter>
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                className="w-full"
-                disabled={
-                  isSubmitting ||
-                  resolvedBillTotals.lines.length === 0 ||
-                  (paymentMode === "KHATA" && !selectedCustomerId)
-                }
-              >
-                {isSubmitting
-                  ? dict.quickSale.confirmingCta
-                  : paymentMode === "SPLIT"
-                    ? "Open SplitPay Sheet →"
-                    : dict.quickSale.confirmCta}
-              </Button>
-            </CardFooter>
           </form>
         </Card>
       </div>
@@ -1723,7 +2015,7 @@ export function QuickSaleWorkspace({
         />
       ) : null}
 
-      {/* Floating Bol Ke Bill Voice Trigger */}
+      {/* Floating Bol Ke Bill Voice Trigger (positioned above sticky checkout footer on mobile) */}
       <button
         type="button"
         aria-label="Bol Ke Bill Voice Checkout"
@@ -1731,11 +2023,150 @@ export function QuickSaleWorkspace({
         onMouseEnter={() => {
           void import("@/components/voice-checkout/voice-checkout-sheet");
         }}
-        className="fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-6 md:right-6 z-30 inline-flex min-h-12 items-center gap-2 border border-border-strong bg-saffron px-4 py-2.5 text-sm font-bold text-white shadow-lg transition-colors hover:bg-saffron-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+        className="fixed right-4 bottom-[calc(9.5rem+env(safe-area-inset-bottom))] md:bottom-24 md:right-6 z-30 inline-flex min-h-12 items-center gap-2 border-2 border-border-strong bg-saffron px-4 py-2.5 text-sm font-bold text-white shadow-lg transition-colors hover:bg-saffron-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
       >
         <span aria-hidden="true">🎙️</span>
         <span>Bol Ke Bill</span>
       </button>
+
+      {/* Sticky Thumb-Reachable Checkout Bar */}
+      <div
+        data-testid="sticky-checkout-footer"
+        className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-0 z-20 -mx-4 border-t-2 border-border-strong bg-surface px-4 py-3 shadow-lg sm:-mx-6 sm:px-6"
+      >
+        <button
+          type="button"
+          onClick={() => void triggerCheckoutAction()}
+          disabled={
+            isSubmitting ||
+            resolvedBillTotals.lines.length === 0 ||
+            (paymentMode === "KHATA" && !selectedCustomerId)
+          }
+          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-none border-2 border-saffron bg-saffron px-6 py-3.5 text-xl font-bold uppercase text-white transition-colors hover:bg-saffron-hover disabled:border-border-warm disabled:bg-sandstone disabled:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+        >
+          <span aria-hidden="true">💰</span>
+          <span className="tabular-inr">
+            {isSubmitting
+              ? dict.quickSale.confirmingCta
+              : paymentMode === "SPLIT"
+                ? `SplitPay ${formatINR(computedTotal)}`
+                : `${dict.mobileUx.checkoutCtaPrefix} ${formatINR(computedTotal)}`}
+          </span>
+        </button>
+      </div>
+
+      {/* WhatsApp-Style Post-Sale Receipt Preview Modal */}
+      {receiptModalOpen && confirmation && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={dict.mobileUx.saleCompleteTitle}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+            >
+              <div className="w-full max-w-md border-2 border-border-strong bg-surface p-5 shadow-2xl space-y-4">
+                <div className="text-center space-y-1">
+                  <div className="text-4xl font-bold text-forest" aria-hidden="true">
+                    ✓
+                  </div>
+                  <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-forest">
+                    {dict.mobileUx.saleCompleteTitle}
+                  </h2>
+                  <div className="flex items-center justify-center gap-2 text-xs">
+                    <Badge
+                      variant={
+                        confirmation.syncStatus === "Synced" ? "forest" : "amber"
+                      }
+                    >
+                      {confirmation.syncStatus}
+                    </Badge>
+                    <Badge variant="neutral">{confirmation.paymentStatus}</Badge>
+                  </div>
+                </div>
+
+                <div className="border-2 border-border-warm bg-[#E7FFDB] p-4 text-[#0F172A] space-y-2">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-sm font-bold">🧾 {storeName}</span>
+                    <span className="font-mono text-xs text-[#334155]">
+                      #{confirmation.saleNumber}
+                    </span>
+                  </div>
+
+                  <div className="divide-y divide-[#CBD5E1] text-sm">
+                    {confirmation.itemsSummary.map((item, idx) => (
+                      <div
+                        key={`${item.productName}-${idx}`}
+                        className="flex items-baseline justify-between gap-2 py-1 tabular-inr"
+                      >
+                        <span className="truncate">
+                          {item.productName} × {item.quantityBaseUnits}
+                        </span>
+                        <span className="font-bold shrink-0">
+                          {formatINR(item.lineTotal)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {confirmation.clearanceDiscountTotal > 0 ? (
+                    <div className="flex justify-between text-xs font-semibold text-[#137333] tabular-inr">
+                      <span>Expiry Rescue Discount</span>
+                      <span>-{formatINR(confirmation.clearanceDiscountTotal)}</span>
+                    </div>
+                  ) : null}
+
+                  <div className="flex justify-between border-t border-[#94A3B8] pt-2 text-base font-bold tabular-inr">
+                    <span>Total</span>
+                    <span>{formatINR(confirmation.grandTotal)}</span>
+                  </div>
+
+                  <p className="text-xs text-[#334155] tabular-inr">
+                    {confirmation.paymentAllocations.length > 0
+                      ? `Paid: ${confirmation.paymentAllocations
+                          .map((a) => `${formatINR(a.amount)} ${a.paymentMode}`)
+                          .join(" + ")}`
+                      : `Paid: ${formatINR(confirmation.grandTotal)} ${confirmation.paymentMode}`}
+                  </p>
+
+                  {confirmation.khataReceipt ? (
+                    <p className="text-xs font-medium text-[#1E293B] tabular-inr">
+                      Khata ({confirmation.khataReceipt.customerName}): Prev{" "}
+                      {formatINR(confirmation.khataReceipt.breakdown.previousBalance)}{" "}
+                      + {formatINR(confirmation.khataReceipt.breakdown.deltaAmount)} ={" "}
+                      <strong>
+                        {formatINR(confirmation.khataReceipt.breakdown.runningTotal)}
+                      </strong>
+                    </p>
+                  ) : null}
+
+                  <p className="text-xs text-[#334155] pt-1">Thank you! 🙏</p>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href={buildWhatsAppReceiptUrl(confirmation)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 border-2 border-[#25D366] bg-[#25D366] px-4 py-3 text-base font-bold text-white transition-opacity hover:opacity-95"
+                  >
+                    <span aria-hidden="true">📤</span>
+                    <span>{dict.mobileUx.shareWhatsAppCta}</span>
+                  </a>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    className="min-w-28"
+                    onClick={() => setReceiptModalOpen(false)}
+                  >
+                    {dict.mobileUx.doneCta}
+                  </Button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
 
       {voiceSheetOpen ? (
         <WorkspaceErrorBoundary fallbackTitle="Voice Checkout unavailable">

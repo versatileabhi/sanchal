@@ -138,9 +138,24 @@ html[data-theme="dark"] {
   --font-sans: var(--font-latin-sans), var(--font-indic-devanagari);
   --font-display: var(--font-latin-display), var(--font-indic-devanagari);
   --font-devanagari: var(--font-indic-devanagari);
+
+  /* Mobile-first readable typography scale (Phase 1 UX) */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.6;
+  --text-base: 1.125rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.6;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.5;
+  --text-2xl: 1.875rem;
+  --text-2xl--line-height: 1.4;
 }
 
 html {
+  font-size: 16px;
   color-scheme: light;
   background-color: var(--surface-cream);
   color: var(--ink-primary);
@@ -154,6 +169,7 @@ body {
   background-color: var(--surface-cream);
   color: var(--ink-primary);
   font-family: var(--font-sans);
+  line-height: 1.6;
   text-rendering: optimizeLegibility;
 }
 
@@ -186,6 +202,17 @@ body {
 :lang(hi),
 .font-devanagari {
   font-family: var(--font-indic-devanagari), var(--font-latin-sans);
+}
+
+div[lang="mr"] main,
+div[lang="hi"] main {
+  font-size: calc(1rem + 2px);
+  line-height: 1.65;
+}
+
+.devanagari-plus2 {
+  font-family: var(--font-indic-devanagari), var(--font-latin-sans);
+  font-size: calc(1em + 2px);
 }
 
 /* Crisp royal-blue & emerald telemetry accent bar */

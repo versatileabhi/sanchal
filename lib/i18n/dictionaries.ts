@@ -240,6 +240,23 @@ export interface SanchalDictionary {
     emptyTitle: string;
     emptyBody: string;
   };
+  mobileUx: {
+    bolHeroTitle: string;
+    bolHeroSubtitle: string;
+    todayLabel: string;
+    billsLabel: string;
+    frequentlySoldTitle: string;
+    checkoutCtaPrefix: string;
+    cashSub: string;
+    upiSub: string;
+    khataTitle: string;
+    khataSub: string;
+    splitTitle: string;
+    splitSub: string;
+    saleCompleteTitle: string;
+    shareWhatsAppCta: string;
+    doneCta: string;
+  };
 }
 
 export const DICTIONARIES: Record<SupportedLanguage, SanchalDictionary> = {
@@ -507,6 +524,23 @@ export const DICTIONARIES: Record<SupportedLanguage, SanchalDictionary> = {
       emptyBody:
         "Confirm at least 3 verified supplier invoices per vendor in Purchases to compare rates and estimate savings.",
     },
+    mobileUx: {
+      bolHeroTitle: "Bol Ke Bill",
+      bolHeroSubtitle: "बोल के बिल बनाएं (Speak to Create Bill)",
+      todayLabel: "Today",
+      billsLabel: "bills",
+      frequentlySoldTitle: "Frequently Sold",
+      checkoutCtaPrefix: "Checkout",
+      cashSub: "नकद (Instant)",
+      upiSub: "PhonePe / GPay / Paytm",
+      khataTitle: "Khata (Credit)",
+      khataSub: "उधार (Pay Later)",
+      splitTitle: "Split Payment",
+      splitSub: "Cash + UPI + Khata",
+      saleCompleteTitle: "Sale Complete",
+      shareWhatsAppCta: "Share on WhatsApp",
+      doneCta: "Done",
+    },
   },
   mr: {
     brandTagline: "प्रत्येक स्थानिक व्यवसायासाठी स्मार्ट प्रणाली",
@@ -771,6 +805,23 @@ export const DICTIONARIES: Record<SupportedLanguage, SanchalDictionary> = {
       emptyBody:
         "किंमत तुलना व बचतीचा अंदाज पाहण्यासाठी खरेदी विभागात किमान ३ तपासलेली बिले पक्की करा.",
     },
+    mobileUx: {
+      bolHeroTitle: "बोल के बिल",
+      bolHeroSubtitle: "बोलून झटपट बिल बनवा (Speak to Create Bill)",
+      todayLabel: "आज",
+      billsLabel: "बिले",
+      frequentlySoldTitle: "नेहमी विकल्या जाणाऱ्या वस्तू",
+      checkoutCtaPrefix: "बिल करा",
+      cashSub: "रोख (तत्काळ)",
+      upiSub: "PhonePe / GPay / Paytm",
+      khataTitle: "उधार खाते (Khata)",
+      khataSub: "उधार (नंतर भरा)",
+      splitTitle: "स्प्लिट पे (SplitPay)",
+      splitSub: "रोख + UPI + खाते",
+      saleCompleteTitle: "विक्री पूर्ण झाली",
+      shareWhatsAppCta: "WhatsApp वर पाठवा",
+      doneCta: "पूर्ण",
+    },
   },
   hi: {
     brandTagline: "हर स्थानीय व्यवसाय के लिए स्मार्ट प्रणाली",
@@ -1034,6 +1085,23 @@ export const DICTIONARIES: Record<SupportedLanguage, SanchalDictionary> = {
       emptyTitle: "दर तुलना के लिए सप्लायर बिल अपलोड करें",
       emptyBody:
         "दर तुलना और अनुमानित बचत देखने के लिए खरीद अनुभाग में सत्यापित बिल पक्के करें।",
+    },
+    mobileUx: {
+      bolHeroTitle: "बोल के बिल",
+      bolHeroSubtitle: "बोल के बिल बनाएँ (Speak to Create Bill)",
+      todayLabel: "आज",
+      billsLabel: "बिल",
+      frequentlySoldTitle: "अक्सर बिकने वाले आइटम",
+      checkoutCtaPrefix: "चेकआउट",
+      cashSub: "नकद (तुरंत)",
+      upiSub: "PhonePe / GPay / Paytm",
+      khataTitle: "खाता (उधार)",
+      khataSub: "उधार (बाद में भुगतान)",
+      splitTitle: "स्प्लिट पेमेंट",
+      splitSub: "नकद + UPI + खाता",
+      saleCompleteTitle: "बिक्री पूरी हुई",
+      shareWhatsAppCta: "WhatsApp पर भेजें",
+      doneCta: "हो गया",
     },
   },
 };

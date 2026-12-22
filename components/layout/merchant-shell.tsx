@@ -6,6 +6,7 @@ import {
 } from "@/components/layout/command-search";
 import { DemoModeBar } from "@/components/layout/demo-mode-bar";
 import { PrefetchLink } from "@/components/layout/prefetch-link";
+import { TodaySummaryBar } from "@/components/layout/today-summary-bar";
 import { SignOutButton } from "@/components/merchant/sign-out-button";
 import {
   AwningDivider,
@@ -34,6 +35,7 @@ export interface MerchantShellProps {
   role: StoreRole;
   language: SupportedLanguage;
   activeRoute: MerchantRouteKey;
+  initialTodaySummary?: { totalAmount: number; billCount: number };
   children: ReactNode;
 }
 
@@ -100,6 +102,7 @@ export function MerchantShell({
   role,
   language,
   activeRoute,
+  initialTodaySummary,
   children,
 }: MerchantShellProps) {
   const dict = getDictionary(language);
@@ -351,6 +354,11 @@ export function MerchantShell({
           </div>
 
           <AwningDivider />
+          <TodaySummaryBar
+            storeId={storeId}
+            language={language}
+            initialSummary={initialTodaySummary}
+          />
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-8 md:pb-8 animate-gf-enter">
