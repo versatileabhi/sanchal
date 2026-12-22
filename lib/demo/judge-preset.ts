@@ -11,6 +11,7 @@ import type {
   PurchaseInvoiceLineRecord,
   PurchaseInvoiceRecord,
 } from "@/features/purchases/types";
+import type { WeatherSignalType } from "@/features/weather-demand/types";
 
 export const DEMO_STORE_ID = "demo-store-shree-ganesh";
 export const DEMO_STORE_NAME = "Shree Ganesh Kirana & General";
@@ -31,6 +32,9 @@ export interface StoreWorkspaceSnapshot {
   ledger: StockLedgerWithDetails[];
   invoices: PurchaseInvoiceRecord[];
   invoiceDetails: Record<string, InvoiceDetailResponse>;
+  historicalSupplierInvoices?: PurchaseInvoiceRecord[];
+  historicalSupplierInvoiceDetails?: Record<string, InvoiceDetailResponse>;
+  historicalWeatherSignals?: Record<string, WeatherSignalType>;
   clearanceOffers: BatchClearanceOfferRecord[];
   updatedAtIso: string;
   demoMode: boolean;
@@ -101,11 +105,11 @@ interface SkuSeed {
 
 /**
  * Deterministic Judge Demo snapshot:
- * - 15 SKUs (including exact ₹150 Fortune Oil & ₹75 Rice so ₹850 SplitPay preset works cleanly)
+ * - 15 SKUs (including Sugar 1kg & Bread 400g for Bol Ke Bill & Mausam Margin)
  * - 2 actionable near-expiry batches anchored to relative offsets (+2 days, +5 days)
  * - 3 Udhaar customers: Ramesh Patil = ₹620 previous balance (SplitPay ₹150 Khata -> ₹770)
- * - 1 sample NEEDS_REVIEW supplier invoice with low-confidence / missing conversion cells
- * - 1 pre-approved sample clearance offer on +2d Amul Taaza Milk batch
+ * - 1 sample NEEDS_REVIEW supplier invoice + 12 historical CONFIRMED invoices across 3 suppliers
+ * - 12 historical rain-day sales for Maggi, Bread, and Tea for Mausam Margin
  */
 export function createJudgeDemoSnapshot(
   anchorNow = new Date(),
@@ -174,6 +178,7 @@ export function createJudgeDemoSnapshot(
       reorder: 10,
       aliases: [
         { text: "अमूल ताजा दूध", lang: "mr" },
+        { text: "दूध", lang: "mr" },
         { text: "doodh", lang: "mixed" },
         { text: "milk", lang: "en" },
       ],
@@ -257,6 +262,7 @@ export function createJudgeDemoSnapshot(
       reorder: 12,
       aliases: [
         { text: "पार्ले-जी", lang: "mr" },
+        { text: "पार्ले जी", lang: "mr" },
         { text: "parle biscuit", lang: "en" },
       ],
       batches: [
@@ -384,7 +390,7 @@ export function createJudgeDemoSnapshot(
           id: "batch-maggi-1",
           productId: "sku-maggi-70g",
           kind: "PURCHASE",
-          qty: 42,
+          qty: 8,
           expiryDate: expPlus120,
           receivedAt: addHoursIso(anchorNow, -40),
           cost: 12,
@@ -451,29 +457,33 @@ export function createJudgeDemoSnapshot(
       ],
     },
     {
-      id: "sku-goodday-200g",
-      name: "Britannia Good Day Cashew 200g",
-      brand: "Britannia",
-      categoryId: "cat-snacks",
-      categoryName: "Snacks & Beverages",
-      baseUnit: "packet",
-      purchaseUnit: "box",
-      factor: 20,
-      price: 40,
-      mrp: 40,
-      reorder: 8,
-      aliases: [{ text: "गुड डे बिस्कीट", lang: "mr" }],
+      id: "sku-sugar-1kg",
+      name: "Madhur Pure Sugar 1kg",
+      brand: "Madhur",
+      categoryId: "cat-staples",
+      categoryName: "Staples & Oils",
+      baseUnit: "kg",
+      purchaseUnit: "sack",
+      factor: 25,
+      price: 45,
+      mrp: 50,
+      reorder: 10,
+      aliases: [
+        { text: "साखर", lang: "mr" },
+        { text: "चीनी", lang: "hi" },
+        { text: "sugar", lang: "en" },
+      ],
       batches: [
         makeBatch({
-          id: "batch-goodday-1",
-          productId: "sku-goodday-200g",
-          kind: "PURCHASE",
-          qty: 20,
-          expiryDate: expPlus60,
+          id: "batch-sugar-1",
+          productId: "sku-sugar-1kg",
+          kind: "DEFAULT_MANUAL",
+          qty: 25,
+          expiryDate: null,
           receivedAt: addHoursIso(anchorNow, -60),
-          cost: 34,
-          mrp: 40,
-          batchCode: "GD-200",
+          cost: 39,
+          mrp: 50,
+          batchCode: null,
         }),
       ],
     },
@@ -508,29 +518,32 @@ export function createJudgeDemoSnapshot(
       ],
     },
     {
-      id: "sku-everest-masala-100g",
-      name: "Everest Garam Masala 100g",
-      brand: "Everest",
-      categoryId: "cat-staples",
-      categoryName: "Staples & Oils",
-      baseUnit: "box",
-      purchaseUnit: "case",
-      factor: 20,
-      price: 88,
-      mrp: 92,
-      reorder: 6,
-      aliases: [{ text: "गरम मसाला", lang: "mr" }],
+      id: "sku-bread-400g",
+      name: "Britannia Fresh Bread 400g",
+      brand: "Britannia",
+      categoryId: "cat-dairy",
+      categoryName: "Dairy & Bakery",
+      baseUnit: "loaf",
+      purchaseUnit: "crate",
+      factor: 12,
+      price: 45,
+      mrp: 48,
+      reorder: 10,
+      aliases: [
+        { text: "ब्रेड", lang: "mr" },
+        { text: "bread", lang: "en" },
+      ],
       batches: [
         makeBatch({
-          id: "batch-everest-1",
-          productId: "sku-everest-masala-100g",
+          id: "batch-bread-1",
+          productId: "sku-bread-400g",
           kind: "PURCHASE",
-          qty: 15,
-          expiryDate: expPlus120,
-          receivedAt: addHoursIso(anchorNow, -84),
-          cost: 76,
-          mrp: 92,
-          batchCode: "EV-GM100",
+          qty: 12,
+          expiryDate: expPlus24,
+          receivedAt: addHoursIso(anchorNow, -18),
+          cost: 37,
+          mrp: 48,
+          batchCode: "BRD-26",
         }),
       ],
     },
@@ -579,6 +592,7 @@ export function createJudgeDemoSnapshot(
       aliases: [
         { text: "चहा पावडर", lang: "mr" },
         { text: "chai patti", lang: "hi" },
+        { text: "tea", lang: "en" },
       ],
       batches: [
         makeBatch({
@@ -749,7 +763,7 @@ export function createJudgeDemoSnapshot(
       reference_order_id: null,
       reference_counter_sale_id: null,
       payment_method: null,
-      note: "Toor Dal + Rice + Masala",
+      note: "Toor Dal + Rice + Sugar",
       actor_profile_id: DEMO_ACTOR_ID,
       idempotency_key: "demo-khata-seed-4",
       created_at: addHoursIso(anchorNow, -24),
@@ -769,6 +783,133 @@ export function createJudgeDemoSnapshot(
       created_at: addHoursIso(anchorNow, -5),
     },
   ];
+
+  // Historical rain-day sales (12 distinct rain days in last 30d) for Maggi, Bread, Red Label Tea
+  // Note: Never include Amul Butter here so Expiry Rescue's butter insufficient-history test remains valid.
+  const historicalWeatherSignals: Record<string, WeatherSignalType> = {};
+  const rainDaySales: CounterSaleWithItems[] = [];
+
+  for (let d = 1; d <= 12; d += 1) {
+    const dayIso = addDaysIsoDate(anchorNow, -(d * 2));
+    historicalWeatherSignals[dayIso] = "RAIN";
+    const createdAt = `${dayIso}T11:30:00.000Z`;
+    const saleId = `sale-demo-rain-${d}`;
+    rainDaySales.push({
+      id: saleId,
+      store_id: DEMO_STORE_ID,
+      sale_number: `GF-RAIN-${100 + d}`,
+      status: "COMPLETED",
+      subtotal: 1942,
+      discount_total: 0,
+      grand_total: 1942,
+      payment_mode: "CASH",
+      payment_status: "CASH_RECEIVED",
+      customer_id: null,
+      actor_profile_id: DEMO_ACTOR_ID,
+      idempotency_key: `demo-rain-sale-${d}`,
+      created_at: createdAt,
+      items: [
+        {
+          id: `${saleId}-maggi`,
+          store_id: DEMO_STORE_ID,
+          counter_sale_id: saleId,
+          product_id: "sku-maggi-70g",
+          product_name_snapshot: "Maggi 2-Min Masala Noodles 70g",
+          base_unit_label_snapshot: "packet",
+          quantity_base_units: 24,
+          unit_price_snapshot: 15,
+          line_total: 360,
+          created_at: createdAt,
+        },
+        {
+          id: `${saleId}-bread`,
+          store_id: DEMO_STORE_ID,
+          counter_sale_id: saleId,
+          product_id: "sku-bread-400g",
+          product_name_snapshot: "Britannia Fresh Bread 400g",
+          base_unit_label_snapshot: "loaf",
+          quantity_base_units: 18,
+          unit_price_snapshot: 45,
+          line_total: 810,
+          created_at: createdAt,
+        },
+        {
+          id: `${saleId}-tea`,
+          store_id: DEMO_STORE_ID,
+          counter_sale_id: saleId,
+          product_id: "sku-red-label-250g",
+          product_name_snapshot: "Brooke Bond Red Label Tea 250g",
+          base_unit_label_snapshot: "packet",
+          quantity_base_units: 6,
+          unit_price_snapshot: 142,
+          line_total: 852,
+          created_at: createdAt,
+        },
+      ],
+    });
+  }
+
+  // Normal-day baseline sales so correlation multipliers compute cleanly (>1x spike)
+  const normalDaySales: CounterSaleWithItems[] = [];
+  for (let n = 1; n <= 10; n += 1) {
+    const dayIso = addDaysIsoDate(anchorNow, -(n * 2 + 1));
+    historicalWeatherSignals[dayIso] = "NORMAL";
+    const createdAt = `${dayIso}T12:00:00.000Z`;
+    const saleId = `sale-demo-norm-${n}`;
+    normalDaySales.push({
+      id: saleId,
+      store_id: DEMO_STORE_ID,
+      sale_number: `GF-NORM-${100 + n}`,
+      status: "COMPLETED",
+      subtotal: 532,
+      discount_total: 0,
+      grand_total: 532,
+      payment_mode: "CASH",
+      payment_status: "CASH_RECEIVED",
+      customer_id: null,
+      actor_profile_id: DEMO_ACTOR_ID,
+      idempotency_key: `demo-norm-sale-${n}`,
+      created_at: createdAt,
+      items: [
+        {
+          id: `${saleId}-maggi`,
+          store_id: DEMO_STORE_ID,
+          counter_sale_id: saleId,
+          product_id: "sku-maggi-70g",
+          product_name_snapshot: "Maggi 2-Min Masala Noodles 70g",
+          base_unit_label_snapshot: "packet",
+          quantity_base_units: 8,
+          unit_price_snapshot: 15,
+          line_total: 120,
+          created_at: createdAt,
+        },
+        {
+          id: `${saleId}-bread`,
+          store_id: DEMO_STORE_ID,
+          counter_sale_id: saleId,
+          product_id: "sku-bread-400g",
+          product_name_snapshot: "Britannia Fresh Bread 400g",
+          base_unit_label_snapshot: "loaf",
+          quantity_base_units: 6,
+          unit_price_snapshot: 45,
+          line_total: 270,
+          created_at: createdAt,
+        },
+        {
+          id: `${saleId}-tea`,
+          store_id: DEMO_STORE_ID,
+          counter_sale_id: saleId,
+          product_id: "sku-red-label-250g",
+          product_name_snapshot: "Brooke Bond Red Label Tea 250g",
+          base_unit_label_snapshot: "packet",
+          quantity_base_units: 1,
+          unit_price_snapshot: 142,
+          line_total: 142,
+          created_at: createdAt,
+        },
+      ],
+    });
+  }
 
   const sales: CounterSaleWithItems[] = [
     {
@@ -870,6 +1011,8 @@ export function createJudgeDemoSnapshot(
         },
       ],
     },
+    ...rainDaySales,
+    ...normalDaySales,
   ];
 
   const ledger: StockLedgerWithDetails[] = [
@@ -933,6 +1076,7 @@ export function createJudgeDemoSnapshot(
     },
   ];
 
+  // 1 NEEDS_REVIEW sample invoice (preserved for OCR gating demo & tests)
   const sampleInvoiceId = "inv-demo-mahalaxmi-01";
   const sampleInvoice: PurchaseInvoiceRecord = {
     id: sampleInvoiceId,
@@ -1043,6 +1187,203 @@ export function createJudgeDemoSnapshot(
     },
   ];
 
+  // 12 Confirmed historical invoices across 3 suppliers for Sasta Supplier intelligence
+  const supplierSpecs = [
+    {
+      supplier: "Patil Traders",
+      offsetStart: 70,
+      stepDays: 18,
+      prices: {
+        butter: [52, 54, 55, 56],
+        oil: [132, 133, 134, 135],
+        dal: [148, 150, 152, 154],
+        tea: [128, 130, 132, 134],
+      },
+    },
+    {
+      supplier: "Mehta Wholesale",
+      offsetStart: 65,
+      stepDays: 17,
+      prices: {
+        butter: [53, 52, 51, 51],
+        oil: [140, 141, 142, 142],
+        dal: [142, 141, 140, 140],
+        tea: [122, 121, 120, 120],
+      },
+    },
+    {
+      supplier: "Sharma Distributors",
+      offsetStart: 60,
+      stepDays: 15,
+      prices: {
+        butter: [50, 49.5, 49, 49],
+        oil: [137, 138, 139, 139],
+        dal: [145, 146, 146, 147],
+        tea: [125, 126, 126, 127],
+      },
+    },
+  ];
+
+  const historicalSupplierInvoices: PurchaseInvoiceRecord[] = [];
+  const historicalSupplierInvoiceDetails: Record<string, InvoiceDetailResponse> = {};
+
+  supplierSpecs.forEach((spec, sIdx) => {
+    for (let k = 0; k < 4; k += 1) {
+      const invId = `hist-inv-${sIdx}-${k}`;
+      const invDate = addDaysIsoDate(anchorNow, -(spec.offsetStart - k * spec.stepDays));
+      const createdAt = `${invDate}T09:00:00.000Z`;
+
+      const butterUnit = spec.prices.butter[k]!;
+      const oilUnit = spec.prices.oil[k]!;
+      const dalUnit = spec.prices.dal[k]!;
+      const teaUnit = spec.prices.tea[k]!;
+
+      const inv: PurchaseInvoiceRecord = {
+        id: invId,
+        store_id: DEMO_STORE_ID,
+        supplier_id: null,
+        supplier_name_extracted: spec.supplier,
+        invoice_number: `SUP-${sIdx + 1}0${k + 1}`,
+        invoice_date: invDate,
+        storage_path: `demo/invoices/${invId}.jpg`,
+        original_mime_type: "image/jpeg",
+        file_size_bytes: 210_000,
+        subtotal: 0,
+        tax_total: 0,
+        charges_total: 0,
+        discount_total: 0,
+        grand_total: Number((butterUnit * 20 + oilUnit * 16 + dalUnit * 30 + teaUnit * 16).toFixed(2)),
+        totals_mismatch_warning: false,
+        status: "CONFIRMED",
+        confirmed_at: createdAt,
+        created_at: createdAt,
+        updated_at: createdAt,
+      };
+
+      const lines: PurchaseInvoiceLineRecord[] = [
+        {
+          id: `${invId}-l1`,
+          store_id: DEMO_STORE_ID,
+          invoice_id: invId,
+          line_number: 1,
+          raw_description: "Amul Pasteurised Butter 100g",
+          matched_product_id: "sku-amul-butter-100",
+          proposed_product_name: null,
+          proposed_selling_price: 58,
+          proposed_reorder_level: 6,
+          quantity_purchased: 1,
+          purchase_unit_label: "box",
+          units_per_purchase_unit: 20,
+          base_unit_label: "pack",
+          quantity_base_units: 20,
+          unit_rate_ex_tax: butterUnit,
+          tax_rate_percent: 5,
+          tax_amount: 0,
+          line_net_amount: butterUnit * 20,
+          line_total_payable: butterUnit * 20,
+          inventory_cost_per_base_unit: butterUnit,
+          mrp: 60,
+          batch_code: null,
+          expiry_date: null,
+          confidence: 0.95,
+          review_status: "ACCEPTED",
+          warnings: [],
+        },
+        {
+          id: `${invId}-l2`,
+          store_id: DEMO_STORE_ID,
+          invoice_id: invId,
+          line_number: 2,
+          raw_description: "Fortune Sunlite Refined Oil 1L",
+          matched_product_id: "sku-fortune-oil-1l",
+          proposed_product_name: null,
+          proposed_selling_price: 150,
+          proposed_reorder_level: 8,
+          quantity_purchased: 1,
+          purchase_unit_label: "tin",
+          units_per_purchase_unit: 16,
+          base_unit_label: "pouch",
+          quantity_base_units: 16,
+          unit_rate_ex_tax: oilUnit,
+          tax_rate_percent: 5,
+          tax_amount: 0,
+          line_net_amount: oilUnit * 16,
+          line_total_payable: oilUnit * 16,
+          inventory_cost_per_base_unit: oilUnit,
+          mrp: 160,
+          batch_code: null,
+          expiry_date: null,
+          confidence: 0.93,
+          review_status: "ACCEPTED",
+          warnings: [],
+        },
+        {
+          id: `${invId}-l3`,
+          store_id: DEMO_STORE_ID,
+          invoice_id: invId,
+          line_number: 3,
+          raw_description: "Unpolished Toor Dal 1kg",
+          matched_product_id: "sku-toor-dal-1kg",
+          proposed_product_name: null,
+          proposed_selling_price: 160,
+          proposed_reorder_level: 8,
+          quantity_purchased: 1,
+          purchase_unit_label: "bag",
+          units_per_purchase_unit: 30,
+          base_unit_label: "kg",
+          quantity_base_units: 30,
+          unit_rate_ex_tax: dalUnit,
+          tax_rate_percent: 0,
+          tax_amount: 0,
+          line_net_amount: dalUnit * 30,
+          line_total_payable: dalUnit * 30,
+          inventory_cost_per_base_unit: dalUnit,
+          mrp: 175,
+          batch_code: null,
+          expiry_date: null,
+          confidence: 0.92,
+          review_status: "ACCEPTED",
+          warnings: [],
+        },
+        {
+          id: `${invId}-l4`,
+          store_id: DEMO_STORE_ID,
+          invoice_id: invId,
+          line_number: 4,
+          raw_description: "Brooke Bond Red Label Tea 250g",
+          matched_product_id: "sku-red-label-250g",
+          proposed_product_name: null,
+          proposed_selling_price: 142,
+          proposed_reorder_level: 6,
+          quantity_purchased: 1,
+          purchase_unit_label: "box",
+          units_per_purchase_unit: 16,
+          base_unit_label: "packet",
+          quantity_base_units: 16,
+          unit_rate_ex_tax: teaUnit,
+          tax_rate_percent: 5,
+          tax_amount: 0,
+          line_net_amount: teaUnit * 16,
+          line_total_payable: teaUnit * 16,
+          inventory_cost_per_base_unit: teaUnit,
+          mrp: 150,
+          batch_code: null,
+          expiry_date: null,
+          confidence: 0.91,
+          review_status: "ACCEPTED",
+          warnings: [],
+        },
+      ];
+
+      historicalSupplierInvoices.push(inv);
+      historicalSupplierInvoiceDetails[invId] = {
+        invoice: inv,
+        latestJob: null,
+        lines,
+      };
+    }
+  });
+
   return {
     storeId: DEMO_STORE_ID,
     storeName: DEMO_STORE_NAME,
@@ -1074,6 +1415,9 @@ export function createJudgeDemoSnapshot(
         lines: sampleLines,
       },
     },
+    historicalSupplierInvoices,
+    historicalSupplierInvoiceDetails,
+    historicalWeatherSignals,
     clearanceOffers,
     updatedAtIso: createdIso,
     demoMode: true,

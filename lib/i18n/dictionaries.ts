@@ -216,6 +216,30 @@ export interface SanchalDictionary {
     simulatedOfflineLabel: string;
     syncedLabel: string;
   };
+  voiceCheckout: {
+    title: string;
+    subtitle: string;
+    micCta: string;
+    transcriptLabel: string;
+    customerLabel: string;
+    confirmCta: string;
+    editCta: string;
+    cancelCta: string;
+  };
+  mausamMargin: {
+    title: string;
+    subtitle: string;
+    shareOrderCta: string;
+    dismissCta: string;
+    insufficientDataTitle: string;
+  };
+  sastaSupplier: {
+    title: string;
+    subtitle: string;
+    generateOrderCta: string;
+    emptyTitle: string;
+    emptyBody: string;
+  };
 }
 
 export const DICTIONARIES: Record<SupportedLanguage, SanchalDictionary> = {
@@ -455,6 +479,34 @@ export const DICTIONARIES: Record<SupportedLanguage, SanchalDictionary> = {
       simulatedOfflineLabel: "Simulated Offline Mode (Demo Only)",
       syncedLabel: "Synced",
     },
+    voiceCheckout: {
+      title: "Bol Ke Bill — Voice Checkout",
+      subtitle:
+        "Speak Marathi, Hindi, or English orders to stage a catalog-verified draft cart.",
+      micCta: "Speak Order",
+      transcriptLabel: "Spoken Order (or type fallback)",
+      customerLabel: "Customer Auto-Detection",
+      confirmCta: "Confirm & Checkout",
+      editCta: "Edit in Cart",
+      cancelCta: "Cancel",
+    },
+    mausamMargin: {
+      title: "Mausam Margin — Weather Demand Forecast",
+      subtitle:
+        "Deterministic local demand signals combining tomorrow's free weather forecast with 30-day store velocity.",
+      shareOrderCta: "Share Order List with Supplier",
+      dismissCta: "Dismiss 24h",
+      insufficientDataTitle: "Weather Forecast Unavailable",
+    },
+    sastaSupplier: {
+      title: "Sasta Supplier — Invoice Price Intelligence",
+      subtitle:
+        "Compare supplier rates mined strictly from your verified OCR purchase invoices (≥80% confidence).",
+      generateOrderCta: "Generate Smart Order List",
+      emptyTitle: "Upload supplier invoices to unlock price intelligence",
+      emptyBody:
+        "Confirm at least 3 verified supplier invoices per vendor in Purchases to compare rates and estimate savings.",
+    },
   },
   mr: {
     brandTagline: "प्रत्येक स्थानिक व्यवसायासाठी स्मार्ट प्रणाली",
@@ -691,6 +743,34 @@ export const DICTIONARIES: Record<SupportedLanguage, SanchalDictionary> = {
       simulatedOfflineLabel: "सिम्युलेटेड ऑफलाइन (फक्त डेमो)",
       syncedLabel: "Synced",
     },
+    voiceCheckout: {
+      title: "बोल के बिल — आवाजाने बिल बनवा",
+      subtitle:
+        "मराठी, हिंदी किंवा इंग्रजीत ऑर्डर बोला आणि थेट कॅटलॉग दराने मसुदा बिल तयार करा.",
+      micCta: "ऑर्डर बोला",
+      transcriptLabel: "ऐकलेली ऑर्डर (किंवा टाइप करा)",
+      customerLabel: "ग्राहक ओळख",
+      confirmCta: "पुष्टी करा व बिल करा",
+      editCta: "कार्टमध्ये बदला",
+      cancelCta: "रद्द करा",
+    },
+    mausamMargin: {
+      title: "मौसम मार्जिन — हवामान मागणी अंदाज",
+      subtitle:
+        "उद्याच्या हवामान व मागील ३० दिवसांच्या विक्री वेगावर आधारित स्टॉक सूचना.",
+      shareOrderCta: "सप्लायरला ऑर्डर पाठवा",
+      dismissCta: "२४ तास लपवा",
+      insufficientDataTitle: "हवामान माहिती उपलब्ध नाही",
+    },
+    sastaSupplier: {
+      title: "सस्ता सप्लायर — बिल दर तुलना",
+      subtitle:
+        "तपासलेल्या OCR खरेदी बिलांमधून (≥८०% अचूकता) स्वस्त सप्लायर शोधा.",
+      generateOrderCta: "स्मार्ट ऑर्डर यादी तयार करा",
+      emptyTitle: "दर तुलना पाहण्यासाठी सप्लायर बिले अपलोड करा",
+      emptyBody:
+        "किंमत तुलना व बचतीचा अंदाज पाहण्यासाठी खरेदी विभागात किमान ३ तपासलेली बिले पक्की करा.",
+    },
   },
   hi: {
     brandTagline: "हर स्थानीय व्यवसाय के लिए स्मार्ट प्रणाली",
@@ -926,6 +1006,34 @@ export const DICTIONARIES: Record<SupportedLanguage, SanchalDictionary> = {
       runChallengeCta: "ऑफ़लाइन अखंडता चुनौती चलाएँ",
       simulatedOfflineLabel: "सिम्युलेटेड ऑफ़लाइन (केवल डेमो)",
       syncedLabel: "Synced",
+    },
+    voiceCheckout: {
+      title: "बोल के बिल — आवाज़ से बिल",
+      subtitle:
+        "मराठी, हिंदी या अंग्रेज़ी में ऑर्डर बोलें और कैटलॉग दरों से ड्राफ्ट बिल तैयार करें।",
+      micCta: "ऑर्डर बोलें",
+      transcriptLabel: "सुना गया ऑर्डर (या टाइप करें)",
+      customerLabel: "ग्राहक पहचान",
+      confirmCta: "पुष्टि करें और बिल बनाएँ",
+      editCta: "कार्ट में बदलें",
+      cancelCta: "रद्द करें",
+    },
+    mausamMargin: {
+      title: "मौसम मार्जिन — मौसम मांग पूर्वानुमान",
+      subtitle:
+        "कल के मौसम और पिछले 30 दिनों की बिक्री गति से स्टॉक सुझाव।",
+      shareOrderCta: "सप्लायर को ऑर्डर भेजें",
+      dismissCta: "24 घंटे छिपाएँ",
+      insufficientDataTitle: "मौसम डेटा उपलब्ध नहीं है",
+    },
+    sastaSupplier: {
+      title: "सस्ता सप्लायर — बिल दर तुलना",
+      subtitle:
+        "सत्यापित OCR खरीद बिलों (≥80% सटीकता) से सबसे किफायती सप्लायर खोजें।",
+      generateOrderCta: "स्मार्ट ऑर्डर सूची बनाएँ",
+      emptyTitle: "दर तुलना के लिए सप्लायर बिल अपलोड करें",
+      emptyBody:
+        "दर तुलना और अनुमानित बचत देखने के लिए खरीद अनुभाग में सत्यापित बिल पक्के करें।",
     },
   },
 };

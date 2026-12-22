@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -23,6 +24,12 @@ import {
   Input,
   Label,
 } from "@/components/ui";
+import { WorkspaceErrorBoundary } from "@/components/ui/error-boundary";
+
+const LazyVoiceCheckoutSheet = dynamic(
+  () => import("@/components/voice-checkout/voice-checkout-sheet"),
+  { ssr: false },
+);
 import {
   DEMO_UPDATED_EVENT,
   emitDemoSnapshotUpdated,
@@ -183,6 +190,9 @@ export function QuickSaleWorkspace({
   );
   const [upiMarkedReceived, setUpiMarkedReceived] = useState(false);
   const [splitSheetOpen, setSplitSheetOpen] = useState(false);
+  const [voiceSheetOpen, setVoiceSheetOpen] = useState(false);
+  const [voiceKhataCountdownSec, setVoiceKhataCountdownSec] = useState<number | null>(null);
+  const voiceKhataTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [splitPresetAmounts, setSplitPresetAmounts] = useState<{
     cashPaise?: number;
     upiPaise?: number;
@@ -257,6 +267,7 @@ export function QuickSaleWorkspace({
       active = false;
       unsubQueue();
       window.removeEventListener(DEMO_UPDATED_EVENT, onDemoUpdated);
+      if (voiceKhataTimerRef.current) clearInterval(voiceKhataTimerRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeId, demoActive]);
@@ -929,10 +940,39 @@ export function QuickSaleWorkspace({
     }
   }
 
+  function cancelVoiceKhataUndo() {
+    if (voiceKhataTimerRef.current) {
+      clearInterval(voiceKhataTimerRef.current);
+      voiceKhataTimerRef.current = null;
+    }
+    setVoiceKhataCountdownSec(null);
+    setErrorMessage(null);
+  }
+
   async function handleConfirmSale(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (paymentMode === "SPLIT") {
       setSplitSheetOpen(true);
+      return;
+    }
+    if (paymentMode === "KHATA" && cartItems.length > 0 && voiceKhataCountdownSec === null) {
+      // 4-second Undo toast guard before posting Khata credit mutation
+      let remaining = 4;
+      setVoiceKhataCountdownSec(4);
+      if (voiceKhataTimerRef.current) clearInterval(voiceKhataTimerRef.current);
+      voiceKhataTimerRef.current = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          if (voiceKhataTimerRef.current) {
+            clearInterval(voiceKhataTimerRef.current);
+            voiceKhataTimerRef.current = null;
+          }
+          setVoiceKhataCountdownSec(null);
+          void executeCounterSaleSubmit({ mode: "KHATA" });
+        } else {
+          setVoiceKhataCountdownSec(remaining);
+        }
+      }, 1000);
       return;
     }
     await executeCounterSaleSubmit({ mode: paymentMode });
@@ -1008,6 +1048,44 @@ export function QuickSaleWorkspace({
       ) : null}
 
       {errorMessage ? <Alert variant="danger">{errorMessage}</Alert> : null}
+
+      {voiceKhataCountdownSec !== null ? (
+        <div
+          role="status"
+          className="border-2 border-saffron bg-saffron-soft/45 p-3.5 text-sm flex flex-wrap items-center justify-between gap-2"
+        >
+          <div className="space-y-0.5">
+            <p className="font-semibold text-foreground">
+              Staging Khata Bill ({formatINR(computedTotal)}) — Auto-confirming in{" "}
+              {voiceKhataCountdownSec}s
+            </p>
+            <p className="text-xs text-ink-secondary">
+              Tap Undo to cancel before writing to customer Khata ledger.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="danger"
+              onClick={cancelVoiceKhataUndo}
+            >
+              Undo
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                cancelVoiceKhataUndo();
+                void executeCounterSaleSubmit({ mode: "KHATA" });
+              }}
+            >
+              Confirm Now
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       {confirmation ? (
         <Alert
@@ -1643,6 +1721,74 @@ export function QuickSaleWorkspace({
             });
           }}
         />
+      ) : null}
+
+      {/* Floating Bol Ke Bill Voice Trigger */}
+      <button
+        type="button"
+        aria-label="Bol Ke Bill Voice Checkout"
+        onClick={() => setVoiceSheetOpen(true)}
+        onMouseEnter={() => {
+          void import("@/components/voice-checkout/voice-checkout-sheet");
+        }}
+        className="fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-6 md:right-6 z-30 inline-flex min-h-12 items-center gap-2 border border-border-strong bg-saffron px-4 py-2.5 text-sm font-bold text-white shadow-lg transition-colors hover:bg-saffron-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+      >
+        <span aria-hidden="true">🎙️</span>
+        <span>Bol Ke Bill</span>
+      </button>
+
+      {voiceSheetOpen ? (
+        <WorkspaceErrorBoundary fallbackTitle="Voice Checkout unavailable">
+          <LazyVoiceCheckoutSheet
+            open={voiceSheetOpen}
+            onClose={() => setVoiceSheetOpen(false)}
+            language={language}
+            products={products}
+            customers={customers}
+            defaultTranscript={
+              demoActive
+                ? "रमेशला दोन दूध, एक किलो साखर, आणि तीन पार्ले जी द्या"
+                : ""
+            }
+            onConfirmToCheckout={({ items, customerId, paymentMode: mode }) => {
+              setCartItems(
+                items.map((item) => ({
+                  productId: item.productId,
+                  quantityBaseUnits: item.quantityBaseUnits,
+                  clearanceOfferId: null,
+                  batchId: null,
+                })),
+              );
+              if (customerId) {
+                setSelectedCustomerId(customerId);
+              }
+              if (mode) {
+                setPaymentMode(mode);
+                if (mode === "SPLIT") {
+                  setSplitPresetAmounts({});
+                  setSplitSheetOpen(true);
+                }
+              }
+              setVoiceSheetOpen(false);
+              resetDraftKey();
+            }}
+            onTransferToEdit={({ items, customerId }) => {
+              setCartItems(
+                items.map((item) => ({
+                  productId: item.productId,
+                  quantityBaseUnits: item.quantityBaseUnits,
+                  clearanceOfferId: null,
+                  batchId: null,
+                })),
+              );
+              if (customerId) {
+                setSelectedCustomerId(customerId);
+              }
+              setVoiceSheetOpen(false);
+              resetDraftKey();
+            }}
+          />
+        </WorkspaceErrorBoundary>
       ) : null}
     </div>
   );

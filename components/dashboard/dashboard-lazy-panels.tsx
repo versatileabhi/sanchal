@@ -7,6 +7,36 @@ import type { CounterSaleWithItems } from "@/features/counter-sales/types";
 import type { BatchClearanceOfferRecord } from "@/features/health/expiry-rescue";
 import type { SupportedLanguage } from "@/lib/i18n/types";
 
+const LazyMausamMarginCard = dynamic(
+  () =>
+    import("@/components/weather-demand/mausam-margin-card").then(
+      (mod) => mod.MausamMarginCard,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-44 border border-border-warm bg-surface p-6 text-xs text-ink-muted">
+        Loading Mausam Margin weather demand forecast...
+      </div>
+    ),
+  },
+);
+
+const LazySastaSupplierCard = dynamic(
+  () =>
+    import("@/components/sasta-supplier/sasta-supplier-card").then(
+      (mod) => mod.SastaSupplierCard,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-44 border border-border-warm bg-surface p-6 text-xs text-ink-muted">
+        Loading Sasta Supplier price intelligence...
+      </div>
+    ),
+  },
+);
+
 const LazySalesTelemetryChart = dynamic(
   () =>
     import("@/components/dashboard/sales-telemetry-chart").then(
@@ -79,6 +109,22 @@ export function DashboardLazyPanels({
 }) {
   return (
     <>
+      <WorkspaceErrorBoundary fallbackTitle="Mausam Margin unavailable">
+        <LazyMausamMarginCard
+          storeId={storeId}
+          storeName={storeName}
+          language={language}
+          initialProducts={products}
+          initialSales={sales}
+        />
+      </WorkspaceErrorBoundary>
+      <WorkspaceErrorBoundary fallbackTitle="Sasta Supplier unavailable">
+        <LazySastaSupplierCard
+          storeId={storeId}
+          storeName={storeName}
+          language={language}
+        />
+      </WorkspaceErrorBoundary>
       <WorkspaceErrorBoundary fallbackTitle="Expiry Rescue unavailable">
         <LazyExpiryRescueCard
           storeId={storeId}
