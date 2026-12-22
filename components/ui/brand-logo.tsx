@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { Logo } from "./logo";
 import { cn } from "@/lib/utils/cn";
 
 export interface BrandLogoProps {
@@ -45,14 +46,7 @@ export function BrandLogo({
   if (variant === "mark") {
     return (
       <span className={cn("inline-flex items-center", className)}>
-        <Image
-          src="/brand/gallaflow-mark.png"
-          alt={altText}
-          width={164}
-          height={136}
-          priority
-          className="h-8 w-auto object-contain"
-        />
+        <Logo size={34} className="h-8 w-8 object-contain" />
       </span>
     );
   }

@@ -6,6 +6,7 @@ import {
   Badge,
   BrandLogo,
   LanguageSwitcher,
+  Logo,
   UserAvatar,
 } from "@/components/ui";
 import type { StoreRole } from "@/features/auth/types";
@@ -52,8 +53,9 @@ export function MerchantHeader({
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/dashboard"
-              className="rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+              className="inline-flex items-center gap-2.5 rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
             >
+              <Logo size={34} className="h-8 w-8 shrink-0 object-contain" />
               <BrandLogo variant="compact" />
             </Link>
             <div className="hidden h-6 w-px bg-border-warm sm:block" />

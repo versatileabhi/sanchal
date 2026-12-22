@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
   LanguageSwitcher,
+  Logo,
   ThemeToggle,
 } from "@/components/ui";
 import { getCurrentMerchantContext } from "@/features/auth/service";
@@ -49,11 +50,14 @@ async function HomeContent() {
     <div lang={language} className="contents">
       <header className="border-b border-border-warm bg-surface">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <BrandLogo
-            variant="full"
-            showTagline
-            tagline={dict.brandTagline}
-          />
+          <div className="inline-flex items-center gap-3">
+            <Logo size={42} className="h-10 w-10 shrink-0 object-contain" />
+            <BrandLogo
+              variant="full"
+              showTagline
+              tagline={dict.brandTagline}
+            />
+          </div>
           <div className="flex flex-wrap items-center gap-3">
             <Badge variant="saffron">{dict.home.badge}</Badge>
             <ThemeToggle />

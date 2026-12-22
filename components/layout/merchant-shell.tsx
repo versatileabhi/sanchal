@@ -12,6 +12,7 @@ import {
   AwningDivider,
   BrandLogo,
   LanguageSwitcher,
+  Logo,
   ThemeToggle,
   UserAvatar,
 } from "@/components/ui";
@@ -188,8 +189,9 @@ export function MerchantShell({
         <div className="flex flex-col gap-4 px-4 pt-5 pb-4">
           <PrefetchLink
             href="/dashboard"
-            className="rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+            className="inline-flex items-center gap-2.5 rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
           >
+            <Logo size={34} className="h-8 w-8 shrink-0 object-contain" />
             <BrandLogo variant="compact" tone="sidebar" />
           </PrefetchLink>
 
@@ -296,9 +298,10 @@ export function MerchantShell({
             <div className="flex items-center gap-2.5 min-w-0">
               <PrefetchLink
                 href="/dashboard"
+                aria-label="GallaFlow Dashboard"
                 className="md:hidden rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
               >
-                <BrandLogo variant="mark" />
+                <Logo size={34} className="h-8 w-8 object-contain" />
               </PrefetchLink>
               <div className="flex items-center gap-2 text-xs sm:text-sm min-w-0">
                 <PrefetchLink
