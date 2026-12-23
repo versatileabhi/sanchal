@@ -26,6 +26,7 @@ export { Logo, type LogoProps } from "./logo";
 export {
   ProductImageTile,
   type ProductImageTileProps,
+  type ProductImageTileSize,
 } from "./product-image-tile";
 export { ThemeToggle, type ThemeMode } from "./theme-toggle";
 export { UserAvatar, type UserAvatarProps } from "./user-avatar";

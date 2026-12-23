@@ -1,3 +1,4 @@
+import { resolveProductImageUrl } from "@/features/catalog/product-images";
 import type { CategoryRecord, ProductCatalogItem } from "@/features/catalog/types";
 import type { CounterSaleWithItems } from "@/features/counter-sales/types";
 import {
@@ -659,6 +660,7 @@ export function createJudgeDemoSnapshot(
       selling_price: seed.price,
       mrp: seed.mrp,
       reorder_level: seed.reorder,
+      image_url: resolveProductImageUrl({ id: seed.id, name: seed.name }),
       is_active: true,
       created_at: createdIso,
       updated_at: createdIso,

@@ -34,6 +34,7 @@ export interface ProductRecord {
   selling_price: number;
   mrp: number | null;
   reorder_level: number | null;
+  image_url?: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;

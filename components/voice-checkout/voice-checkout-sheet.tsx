@@ -2,7 +2,11 @@
 
 import { useDeferredValue, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { Alert, Badge, Button, Input, Label } from "@/components/ui";
+import { Alert, Badge, Button, Input, Label, ProductImageTile } from "@/components/ui";
+import {
+  getProductCategoryEmoji,
+  resolveProductImageUrl,
+} from "@/features/catalog/product-images";
 import type { ProductCatalogItem } from "@/features/catalog/types";
 import type { CounterSalePaymentMode } from "@/features/counter-sales/types";
 import type { CustomerRecord } from "@/features/khata/types";
@@ -402,11 +406,23 @@ export default function VoiceCheckoutSheet({
                 catalog.
               </p>
             ) : (
-              <div className="divide-y divide-border-warm border border-border-warm">
-                {resolvedItems.map((item) => (
+              <div className="divide-y divide-border-warm rounded-2xl border border-border-warm">
+                {resolvedItems.map((item) => {
+                  const matchedProd = item.selectedProduct
+                    ? products.find((p) => p.id === item.selectedProduct!.productId)
+                    : undefined;
+                  return (
                   <div key={item.id} className="p-3 space-y-2 text-xs">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
+                    <div className="flex items-start justify-between gap-2.5">
+                      {matchedProd ? (
+                        <ProductImageTile
+                          size="drawer"
+                          name={matchedProd.name}
+                          imageUrl={resolveProductImageUrl(matchedProd)}
+                          categoryEmoji={getProductCategoryEmoji(matchedProd.categoryName)}
+                        />
+                      ) : null}
+                      <div className="min-w-0 flex-1">
                         {item.status === "matched" && item.selectedProduct ? (
                           <p className="font-semibold text-foreground">
                             <span className="text-forest mr-1">✓</span>
@@ -460,7 +476,8 @@ export default function VoiceCheckoutSheet({
                       </select>
                     ) : null}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
