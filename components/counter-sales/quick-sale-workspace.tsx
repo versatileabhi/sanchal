@@ -278,6 +278,10 @@ export function QuickSaleWorkspace({
   const [upiMarkedReceived, setUpiMarkedReceived] = useState(false);
   const [splitSheetOpen, setSplitSheetOpen] = useState(false);
   const [voiceSheetOpen, setVoiceSheetOpen] = useState(false);
+  const [mobileCartOpen, setMobileCartOpen] = useState(false);
+  const [barcodeModalOpen, setBarcodeModalOpen] = useState(false);
+  const [barcodeLookupQuery, setBarcodeLookupQuery] = useState("");
+  const [customerSearchQuery, setCustomerSearchQuery] = useState("");
   const [voiceKhataCountdownSec, setVoiceKhataCountdownSec] = useState<number | null>(null);
   const voiceKhataTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [splitPresetAmounts, setSplitPresetAmounts] = useState<{
@@ -323,7 +327,11 @@ export function QuickSaleWorkspace({
           if (parsed.paymentMode === "SPLIT") {
             setSplitPresetAmounts({});
             setSplitSheetOpen(true);
+          } else if (window.innerWidth < 768 && parsed.items?.length > 0) {
+            setMobileCartOpen(true);
           }
+        } else if (window.innerWidth < 768 && parsed.items?.length > 0) {
+          setMobileCartOpen(true);
         }
       } catch {
         // Ignore malformed draft
@@ -444,10 +452,32 @@ export function QuickSaleWorkspace({
       return (
         p.name.toLowerCase().includes(needle) ||
         p.normalized_name.includes(needle) ||
+        (p.barcode ? p.barcode.toLowerCase().includes(needle) : false) ||
         p.aliases.some((a) => a.normalised_alias.includes(needle))
       );
     });
   }, [products, deferredSearch, selectedCategory]);
+
+  const filteredCustomersForKhata = useMemo(() => {
+    const q = customerSearchQuery.trim().toLowerCase();
+    if (!q) return customers;
+    return customers.filter(
+      (c) =>
+        c.display_name.toLowerCase().includes(q) ||
+        (c.phone ? c.phone.toLowerCase().includes(q) : false),
+    );
+  }, [customers, customerSearchQuery]);
+
+  const cartQtyByProductId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of cartItems) {
+      map.set(
+        item.productId,
+        Number(((map.get(item.productId) ?? 0) + item.quantityBaseUnits).toFixed(3)),
+      );
+    }
+    return map;
+  }, [cartItems]);
 
   const visibleProducts = useMemo(
     () => filteredProducts.slice(0, skuVisibleLimit),
@@ -687,6 +717,42 @@ export function QuickSaleWorkspace({
         },
       ];
     });
+    resetDraftKey();
+  }
+
+  function updateCartProductQuantity(productId: string, delta: number) {
+    setErrorMessage(null);
+    setCartItems((prev) => {
+      const idx = prev.findIndex((c) => c.productId === productId);
+      if (idx === -1) return prev;
+      const nextQty = Number((prev[idx].quantityBaseUnits + delta).toFixed(3));
+      if (nextQty <= 0) {
+        return prev.filter((_, i) => i !== idx);
+      }
+      const next = [...prev];
+      next[idx] = { ...next[idx], quantityBaseUnits: nextQty };
+      return next;
+    });
+    resetDraftKey();
+  }
+
+  function toggleLineClearanceOffer(productId: string) {
+    const product = products.find((p) => p.id === productId);
+    const offer = activeOfferByProductId.get(productId);
+    if (!product || !offer) return;
+    setCartItems((prev) =>
+      prev.map((line) => {
+        if (line.productId !== productId) return line;
+        if (line.clearanceOfferId) {
+          return { ...line, clearanceOfferId: null, batchId: null };
+        }
+        return {
+          ...line,
+          clearanceOfferId: offer.id,
+          batchId: offer.batch_id,
+        };
+      }),
+    );
     resetDraftKey();
   }
 
@@ -965,6 +1031,7 @@ export function QuickSaleWorkspace({
         setUseClearanceOffer(false);
         setUpiMarkedReceived(false);
         setSplitSheetOpen(false);
+        setMobileCartOpen(false);
         resetDraftKey();
         return;
       }
@@ -1003,6 +1070,7 @@ export function QuickSaleWorkspace({
         setUseClearanceOffer(false);
         setUpiMarkedReceived(false);
         setSplitSheetOpen(false);
+        setMobileCartOpen(false);
         resetDraftKey();
         return;
       }
@@ -1122,6 +1190,7 @@ export function QuickSaleWorkspace({
       setUseClearanceOffer(false);
       setUpiMarkedReceived(false);
       setSplitSheetOpen(false);
+      setMobileCartOpen(false);
       resetDraftKey();
     } catch (err) {
       setErrorMessage(
@@ -1217,38 +1286,363 @@ export function QuickSaleWorkspace({
     return `https://wa.me/?text=${text}`;
   }
 
+  const mobileCartStats = useMemo(() => {
+    let totalUnits = 0;
+    let totalPaise = 0;
+    let origPaise = 0;
+    for (const draft of cartItems) {
+      const product = products.find((p) => p.id === draft.productId);
+      if (!product) continue;
+      let unitPrice = product.selling_price;
+      if (draft.clearanceOfferId) {
+        const offer = clearanceOffers.find((o) => o.id === draft.clearanceOfferId);
+        const batch = product.batches.find(
+          (b) => b.id === (draft.batchId ?? offer?.batch_id),
+        );
+        const check = validateBatchClearanceEligibility({
+          product,
+          batch,
+          offer,
+          requestedQuantityBaseUnits: draft.quantityBaseUnits,
+        });
+        if (check.eligible) {
+          unitPrice = check.finalUnitPrice;
+        }
+      }
+      totalUnits += draft.quantityBaseUnits;
+      origPaise += toPaise(product.selling_price * draft.quantityBaseUnits);
+      totalPaise += toPaise(unitPrice * draft.quantityBaseUnits);
+    }
+    return {
+      lineCount: cartItems.length,
+      totalUnits: Number(totalUnits.toFixed(3)),
+      totalRupees: fromPaise(totalPaise),
+      discountRupees: fromPaise(Math.max(0, origPaise - totalPaise)),
+    };
+  }, [cartItems, products, clearanceOffers]);
+
+  const barcodeMatches = useMemo(() => {
+    const q = barcodeLookupQuery.trim().toLowerCase();
+    if (!q) return products.slice(0, 8);
+    return products
+      .filter(
+        (p) =>
+          (p.barcode && p.barcode.toLowerCase().includes(q)) ||
+          p.name.toLowerCase().includes(q) ||
+          p.normalized_name.includes(q),
+      )
+      .slice(0, 8);
+  }, [products, barcodeLookupQuery]);
+
   return (
-    <div className="space-y-6 pb-28 md:pb-24">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold text-foreground">
-            {dict.quickSale.title}
-          </h1>
-          <p className="text-sm text-ink-secondary">{dict.quickSale.subtitle}</p>
+    <div className="h-[calc(100dvh-3.5rem)] flex flex-col overflow-hidden overscroll-none bg-[#F2F7F5] md:h-auto md:overflow-visible md:bg-transparent">
+      {/* ============================================================
+          MOBILE APP-SHELL POS (390x844, single scrollable grid)
+          ============================================================ */}
+      <div className="flex flex-1 flex-col overflow-hidden overscroll-none md:hidden">
+        {/* 1. Compact Fixed POS Header (<= 52px) */}
+        <div
+          data-testid="mobile-pos-header"
+          className="flex h-[52px] shrink-0 items-center gap-1.5 border-b border-teal-900/[0.08] bg-white px-2.5"
+        >
+          <div className="relative flex min-w-0 flex-1 items-center">
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 h-4 w-4 text-[#5E7E79]"
+            >
+              <circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M10.5 10.5L13.5 13.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <input
+              type="text"
+              aria-label={dict.quickSale.searchPlaceholder}
+              placeholder="Search SKU or barcode..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="h-11 w-full rounded-full border border-teal-900/15 bg-[#F2F7F5] pl-8 pr-9 text-sm text-[#07211D] placeholder:text-[#5E7E79] focus:border-[#0A3832] focus:outline-none"
+            />
+            {searchQuery ? (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-0 flex h-11 w-9 items-center justify-center rounded-full text-sm font-bold text-[#4A6964] hover:text-[#07211D]"
+              >
+                ×
+              </button>
+            ) : null}
+          </div>
+
+          <button
+            type="button"
+            aria-label="Barcode scanner lookup"
+            onClick={() => setBarcodeModalOpen(true)}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#C2E0D7] bg-[#E6F2EE] text-base text-[#0A3832] transition-transform duration-100 active:scale-[0.96]"
+          >
+            <span aria-hidden="true">📷</span>
+          </button>
+
+          <button
+            type="button"
+            aria-label="Bol Ke Bill Voice Checkout"
+            onClick={() => setVoiceSheetOpen(true)}
+            onMouseEnter={() => {
+              void import("@/components/voice-checkout/voice-checkout-sheet");
+            }}
+            className="inline-flex h-11 shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-[#062E28] to-[#0D4E44] px-3 text-xs font-bold text-white shadow-xs transition-transform duration-100 active:scale-[0.96]"
+          >
+            <span aria-hidden="true">🎙️</span>
+            <span>Bol Ke Bill</span>
+          </button>
         </div>
 
-        {demoActive ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={load850SplitPayDemoPreset}
-          >
-            Load ₹850 SplitPay Demo (Ramesh Patil)
-          </Button>
-        ) : null}
+        {/* 2. Compact Category Chip Scroller (<= 40px) */}
+        <div
+          data-testid="mobile-pos-categories"
+          className="no-scrollbar flex h-10 shrink-0 snap-x snap-mandatory items-center gap-1.5 overflow-x-auto bg-[#F2F7F5] px-2.5"
+        >
+          {categoryOptions.map((cat) => {
+            const isActive = selectedCategory === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategory(cat)}
+                className={
+                  isActive
+                    ? "h-8 min-w-11 shrink-0 snap-start rounded-full bg-[#0A3832] px-3.5 text-xs font-semibold text-white shadow-2xs transition-transform duration-100 active:scale-[0.96]"
+                    : "h-8 min-w-11 shrink-0 snap-start rounded-full bg-[#E6F2EE] px-3.5 text-xs font-semibold text-[#07211D] transition-transform duration-100 active:scale-[0.96]"
+                }
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 3. Scrollable Product Catalog Grid (sole vertical scroll region) */}
+        <div
+          data-testid="mobile-pos-grid-scroll"
+          className="flex-1 overflow-y-auto overscroll-contain"
+        >
+          {errorMessage ? (
+            <div className="px-2.5 pt-2">
+              <Alert variant="danger">{errorMessage}</Alert>
+            </div>
+          ) : null}
+
+          {voiceKhataCountdownSec !== null ? (
+            <div
+              role="status"
+              className="mx-2.5 mt-2 flex items-center justify-between gap-2 rounded-2xl border border-[#C2E0D7] bg-[#E6F2EE] p-3 text-xs"
+            >
+              <span className="font-semibold text-[#07211D]">
+                Khata Bill ({formatINR(computedTotal)}) in {voiceKhataCountdownSec}s
+              </span>
+              <div className="flex gap-1.5">
+                <Button type="button" size="sm" variant="danger" onClick={cancelVoiceKhataUndo}>
+                  Undo
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="primary"
+                  onClick={() => {
+                    cancelVoiceKhataUndo();
+                    void executeCounterSaleSubmit({ mode: "KHATA" });
+                  }}
+                >
+                  Confirm
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          {products.length === 0 ? (
+            <div className="p-3">
+              <Alert variant="info" title={dict.quickSale.noProductsPrompt}>
+                <Link
+                  href={demoActive ? "/inventory?demo=1" : "/inventory"}
+                  className="font-semibold text-[#0A3832] underline"
+                >
+                  {dict.nav.inventory} →
+                </Link>
+              </Alert>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 p-2.5 pb-40">
+              {visibleProducts.map((product) => {
+                const outOfStock = product.quantityAvailableBaseUnits <= 0;
+                const activeOffer = activeOfferByProductId.get(product.id);
+                const unitPrice = activeOffer
+                  ? activeOffer.clearance_unit_price
+                  : product.selling_price;
+                const inCartQty = cartQtyByProductId.get(product.id) ?? 0;
+
+                return (
+                  <div
+                    key={product.id}
+                    className={[
+                      "flex flex-col justify-between gap-2 rounded-2xl border bg-white p-2.5 shadow-[0_2px_10px_rgba(10,56,50,0.04)]",
+                      outOfStock
+                        ? "border-teal-900/5 opacity-50"
+                        : inCartQty > 0
+                          ? "border-[#0A3832] ring-1 ring-[#0A3832]/30"
+                          : "border-teal-900/[0.06]",
+                    ].join(" ")}
+                  >
+                    <div className="flex items-start gap-2">
+                      <ProductImageTile
+                        compact
+                        name={product.name}
+                        categoryEmoji={getCategoryEmoji(product.categoryName)}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <h3 className="line-clamp-1 text-xs font-bold text-[#07211D]">
+                          {product.name}
+                        </h3>
+                        <p className="truncate text-[11px] font-medium text-[#4A6964]">
+                          {product.base_unit_label} ·{" "}
+                          {formatBaseQuantity(
+                            product.quantityAvailableBaseUnits,
+                            product.base_unit_label,
+                          )}
+                        </p>
+                        {activeOffer ? (
+                          <span className="mt-0.5 inline-block rounded-full bg-[#E6F2EE] px-1.5 py-0.5 text-[10px] font-bold text-[#0A3832]">
+                            -{activeOffer.discount_percent}%
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-1 pt-0.5">
+                      <span className="tabular-inr text-sm font-extrabold text-[#0A3832]">
+                        {formatINR(unitPrice)}
+                      </span>
+
+                      {inCartQty > 0 ? (
+                        <div className="inline-flex h-11 items-center rounded-full border border-[#C2E0D7] bg-[#E6F2EE] p-0.5">
+                          <button
+                            type="button"
+                            aria-label={`Decrease ${product.name} quantity`}
+                            onClick={() => updateCartProductQuantity(product.id, -1)}
+                            className="flex h-10 w-8 items-center justify-center rounded-full text-base font-bold text-[#0A3832] active:scale-[0.94]"
+                          >
+                            −
+                          </button>
+                          <span className="tabular-inr min-w-5 text-center text-xs font-extrabold text-[#07211D]">
+                            {inCartQty}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Increase ${product.name} quantity`}
+                            onClick={() => quickAddProductToCart(product)}
+                            className="flex h-10 w-8 items-center justify-center rounded-full text-base font-bold text-[#0A3832] active:scale-[0.94]"
+                          >
+                            +
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={outOfStock}
+                          aria-label={`Add ${product.name} to bill`}
+                          onClick={() => quickAddProductToCart(product)}
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0A3832] text-lg font-bold text-white shadow-2xs transition-transform duration-100 active:scale-[0.96] disabled:opacity-40"
+                        >
+                          +
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {filteredProducts.length > skuVisibleLimit ? (
+                <div className="col-span-2 pt-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="w-full min-h-11"
+                    onClick={() => setSkuVisibleLimit((prev) => prev + 12)}
+                  >
+                    Show more SKUs ({filteredProducts.length - skuVisibleLimit} left)
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+          )}
+        </div>
+
+        {/* 4. Floating Deep Teal Cart Pill (docked cleanly at bottom-20 above global dock) */}
+        <div
+          data-testid="mobile-pos-cart-pill"
+          className="fixed right-3 bottom-20 left-3 z-30 md:hidden"
+        >
+          <div className="flex items-center justify-between gap-2 rounded-full border border-white/10 bg-gradient-to-r from-[#062E28] via-[#0A3832] to-[#0D4E44] p-1.5 pl-4 text-white shadow-2xl">
+            <button
+              type="button"
+              onClick={() => setMobileCartOpen(true)}
+              className="min-h-11 min-w-0 flex-1 text-left transition-transform duration-100 active:scale-[0.98]"
+            >
+              <span className="tabular-inr block truncate text-sm font-bold text-white">
+                {mobileCartStats.lineCount} Items • {formatINR(mobileCartStats.totalRupees)}
+              </span>
+              <span className="block truncate text-[11px] text-[#CDE4DD]">
+                {mobileCartStats.lineCount > 0
+                  ? `Tap to review bill · ${paymentMode}`
+                  : "Tap + to add items or open bill"}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileCartOpen(true)}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[#E6F2EE] px-4 py-2 text-xs font-extrabold text-[#0A3832] shadow-sm transition-transform duration-100 active:scale-[0.96]"
+            >
+              Charge / Pay →
+            </button>
+          </div>
+        </div>
       </div>
 
-      {products.length === 0 ? (
-        <Alert variant="info" title={dict.quickSale.noProductsPrompt}>
-          <Link
-            href={demoActive ? "/inventory?demo=1" : "/inventory"}
-            className="font-semibold text-saffron-hover underline"
-          >
-            {dict.nav.inventory} →
-          </Link>
-        </Alert>
-      ) : null}
+      {/* ============================================================
+          DESKTOP / TABLET POS (md:block)
+          ============================================================ */}
+      <div className="hidden md:block space-y-6 pb-24">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold text-foreground">
+              {dict.quickSale.title}
+            </h1>
+            <p className="text-sm text-ink-secondary">{dict.quickSale.subtitle}</p>
+          </div>
+
+          {demoActive ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={load850SplitPayDemoPreset}
+            >
+              Load ₹850 SplitPay Demo (Ramesh Patil)
+            </Button>
+          ) : null}
+        </div>
+
+        {products.length === 0 ? (
+          <Alert variant="info" title={dict.quickSale.noProductsPrompt}>
+            <Link
+              href={demoActive ? "/inventory?demo=1" : "/inventory"}
+              className="font-semibold text-saffron-hover underline"
+            >
+              {dict.nav.inventory} →
+            </Link>
+          </Alert>
+        ) : null}
 
       {/* Frequently Sold 1-Tap Grid */}
       {recentProducts.length > 0 ? (
@@ -2087,24 +2481,26 @@ export function QuickSaleWorkspace({
         />
       ) : null}
 
-      {/* Floating Bol Ke Bill Voice Capsule (above sticky checkout pill) */}
+      </div>
+      {/* End Desktop Container */}
+
+      {/* Desktop Sticky Cart & Voice Pill (md: only) */}
       <button
         type="button"
-        aria-label="Bol Ke Bill Voice Checkout"
+        aria-label="Desktop Bol Ke Bill Voice Checkout"
         onClick={() => setVoiceSheetOpen(true)}
         onMouseEnter={() => {
           void import("@/components/voice-checkout/voice-checkout-sheet");
         }}
-        className="fixed right-4 bottom-40 md:bottom-24 md:right-6 z-30 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#0A3832] px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-xl transition-transform duration-100 ease-out hover:scale-105 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6F2EE]"
+        className="hidden md:inline-flex fixed bottom-24 right-6 z-30 min-h-11 items-center gap-2 rounded-full bg-[#0A3832] px-4 py-2 text-sm font-bold text-white shadow-xl transition-transform duration-100 ease-out hover:scale-105 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6F2EE]"
       >
         <span aria-hidden="true">🎙️</span>
         <span>Bol Ke Bill</span>
       </button>
 
-      {/* Sticky Floating Cart & Checkout Pill Dock */}
       <div
         data-testid="sticky-checkout-footer"
-        className="fixed right-4 bottom-20 left-4 z-30 mx-auto max-w-lg md:sticky md:bottom-4"
+        className="hidden md:block sticky bottom-4 z-30 mx-auto max-w-lg"
       >
         <div className="flex items-center justify-between gap-3 rounded-full border border-white/10 bg-[#0A2E28] p-2.5 pl-5 text-white shadow-2xl">
           <div className="min-w-0">
@@ -2135,6 +2531,375 @@ export function QuickSaleWorkspace({
           </button>
         </div>
       </div>
+
+      {/* 5. Mobile Slide-Up Cart & Checkout Drawer */}
+      {mobileCartOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Mobile Bill & Checkout Drawer"
+              className="fixed inset-0 z-50 flex items-end justify-center bg-[#062E28]/60 backdrop-blur-xs md:hidden"
+              onClick={() => setMobileCartOpen(false)}
+            >
+              <div
+                className="flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl animate-enter-1"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between gap-2 border-b border-teal-900/[0.08] px-5 py-3.5">
+                  <div>
+                    <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#07211D]">
+                      Current Bill ({cartItems.length})
+                    </h2>
+                    <p className="text-xs text-[#4A6964]">
+                      Review items, adjust quantities, or split payment
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {cartItems.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => setCartItems([])}
+                        className="min-h-11 rounded-full px-3 text-xs font-bold text-danger-ink hover:bg-danger-soft"
+                      >
+                        Clear
+                      </button>
+                    ) : null}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setMobileCartOpen(false)}
+                    >
+                      Close
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+                  {demoActive && cartItems.length === 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileCartOpen(false);
+                        load850SplitPayDemoPreset();
+                      }}
+                      className="min-h-11 w-full rounded-2xl border border-[#C2E0D7] bg-[#E6F2EE] px-4 py-2.5 text-xs font-bold text-[#0A3832] active:scale-[0.98]"
+                    >
+                      Load ₹850 SplitPay Demo (Ramesh Patil) →
+                    </button>
+                  ) : null}
+
+                  {cartItems.length === 0 ? (
+                    <div className="rounded-2xl bg-[#F2F7F5] p-4 text-center text-xs text-[#4A6964]">
+                      Cart is empty. Tap <strong>+</strong> on any product or speak via{" "}
+                      <strong>Bol Ke Bill</strong>.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-teal-900/[0.06] rounded-2xl border border-teal-900/[0.08] bg-[#F2F7F5]/60">
+                      {cartItems.map((draft) => {
+                        const product = products.find((p) => p.id === draft.productId);
+                        if (!product) return null;
+                        const activeOffer = activeOfferByProductId.get(product.id);
+                        const eligibleOffer =
+                          activeOffer &&
+                          product.batches.some(
+                            (b) =>
+                              b.id === activeOffer.batch_id &&
+                              b.status === "ACTIVE" &&
+                              b.quantity_on_hand > 0,
+                          )
+                            ? activeOffer
+                            : null;
+                        const usingOffer = Boolean(draft.clearanceOfferId && eligibleOffer);
+                        const unitPrice = usingOffer
+                          ? eligibleOffer!.clearance_unit_price
+                          : product.selling_price;
+
+                        return (
+                          <div
+                            key={`${draft.productId}-${draft.clearanceOfferId ?? "std"}`}
+                            className="space-y-2 p-3"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-bold text-[#07211D]">
+                                  {product.name}
+                                </p>
+                                <p className="tabular-inr text-xs text-[#4A6964]">
+                                  {formatINR(unitPrice)} / {product.base_unit_label}
+                                </p>
+                              </div>
+                              <div className="inline-flex h-11 items-center rounded-full border border-[#C2E0D7] bg-white p-0.5">
+                                <button
+                                  type="button"
+                                  aria-label={`Drawer decrease ${product.name}`}
+                                  onClick={() => updateCartProductQuantity(product.id, -1)}
+                                  className="flex h-10 w-8 items-center justify-center rounded-full text-base font-bold text-[#0A3832]"
+                                >
+                                  −
+                                </button>
+                                <span className="tabular-inr min-w-6 text-center text-xs font-extrabold text-[#07211D]">
+                                  {draft.quantityBaseUnits}
+                                </span>
+                                <button
+                                  type="button"
+                                  aria-label={`Drawer increase ${product.name}`}
+                                  onClick={() => quickAddProductToCart(product)}
+                                  className="flex h-10 w-8 items-center justify-center rounded-full text-base font-bold text-[#0A3832]"
+                                >
+                                  +
+                                </button>
+                              </div>
+                              <span className="tabular-inr min-w-16 text-right text-sm font-extrabold text-[#0A3832]">
+                                {formatINR(unitPrice * draft.quantityBaseUnits)}
+                              </span>
+                            </div>
+                            {eligibleOffer ? (
+                              <label className="flex items-center gap-2 text-[11px] font-semibold text-[#0A3832]">
+                                <input
+                                  type="checkbox"
+                                  checked={usingOffer}
+                                  onChange={() => toggleLineClearanceOffer(product.id)}
+                                  className="h-4 w-4 accent-[#0A3832]"
+                                />
+                                <span>
+                                  Expiry Rescue -{eligibleOffer.discount_percent}% (
+                                  {formatINR(eligibleOffer.clearance_unit_price)})
+                                </span>
+                              </label>
+                            ) : null}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Payment Mode Picker */}
+                  <div className="space-y-2">
+                    <Label className="text-xs font-bold uppercase tracking-wider text-[#4A6964]">
+                      Payment Mode
+                    </Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(
+                        [
+                          { id: "CASH", label: "💵 Cash", sub: "Instant" },
+                          { id: "UPI", label: "📱 UPI", sub: "QR / Intent" },
+                          { id: "KHATA", label: "📖 Khata", sub: "Udhaar" },
+                          { id: "SPLIT", label: "🔀 SplitPay", sub: "Mix" },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setPaymentMode(opt.id);
+                            if (opt.id === "SPLIT" && cartItems.length > 0) {
+                              setMobileCartOpen(false);
+                              setSplitPresetAmounts({});
+                              setSplitSheetOpen(true);
+                            }
+                          }}
+                          className={[
+                            "min-h-12 rounded-2xl border-2 p-2.5 text-left transition-all active:scale-[0.97]",
+                            paymentMode === opt.id
+                              ? "border-[#0A3832] bg-[#E6F2EE]"
+                              : "border-teal-900/10 bg-white",
+                          ].join(" ")}
+                        >
+                          <span className="block text-sm font-bold text-[#07211D]">
+                            {opt.label}
+                          </span>
+                          <span className="block text-[11px] text-[#4A6964]">
+                            {opt.sub}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Khata Customer Search & Selection */}
+                  {paymentMode === "KHATA" ? (
+                    <div className="space-y-2 rounded-2xl border border-[#C7D2FE] bg-[#EEF2FF]/60 p-3">
+                      <Label htmlFor="mobile-khata-search" className="text-xs font-bold">
+                        Khata Customer (Search &amp; Select)
+                      </Label>
+                      <Input
+                        id="mobile-khata-search"
+                        placeholder="Search customer name or phone..."
+                        value={customerSearchQuery}
+                        onChange={(e) => setCustomerSearchQuery(e.target.value)}
+                      />
+                      <select
+                        aria-label="Mobile Khata customer"
+                        value={selectedCustomerId}
+                        onChange={(e) => {
+                          setSelectedCustomerId(e.target.value);
+                          resetDraftKey();
+                        }}
+                        className="min-h-11 w-full rounded-full border border-teal-900/15 bg-white px-3.5 text-sm text-[#07211D]"
+                      >
+                        <option value="">Select customer...</option>
+                        {filteredCustomersForKhata.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.display_name} ({formatINR(customerBalancesMap.get(c.id) ?? 0)})
+                          </option>
+                        ))}
+                      </select>
+                      {selectedCustomer ? (
+                        <p className="tabular-inr text-xs text-[#3730A3]">
+                          Prev: <strong>{formatINR(customerBalancesMap.get(selectedCustomer.id) ?? 0)}</strong> → After:{" "}
+                          <strong>
+                            {formatINR(
+                              (customerBalancesMap.get(selectedCustomer.id) ?? 0) +
+                                mobileCartStats.totalRupees,
+                            )}
+                          </strong>
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  {/* UPI Intent Gate */}
+                  {paymentMode === "UPI" && cartItems.length > 0 ? (
+                    <div className="space-y-2 rounded-2xl border border-[#C2E0D7] bg-[#E6F2EE]/55 p-3">
+                      {upiDeepLink ? (
+                        <div className="flex items-center gap-3">
+                          <WorkspaceErrorBoundary fallbackTitle="UPI QR unavailable">
+                            <LazyUpiIntentQr
+                              upiUri={upiDeepLink}
+                              label={`UPI QR ${formatINR(mobileCartStats.totalRupees)}`}
+                            />
+                          </WorkspaceErrorBoundary>
+                          <a
+                            href={upiDeepLink}
+                            className="inline-flex min-h-11 items-center rounded-full bg-[#0A3832] px-4 py-2 text-xs font-bold text-white"
+                          >
+                            Open UPI Intent →
+                          </a>
+                        </div>
+                      ) : null}
+                      <label className="flex items-start gap-2.5 text-xs font-medium text-[#07211D]">
+                        <input
+                          type="checkbox"
+                          checked={upiMarkedReceived}
+                          onChange={(e) => setUpiMarkedReceived(e.target.checked)}
+                          className="mt-0.5 h-5 w-5 accent-[#0A3832]"
+                        />
+                        <span>{dict.quickSale.upiMarkedReceivedLabel}</span>
+                      </label>
+                    </div>
+                  ) : null}
+                </div>
+
+                {/* Sticky Drawer Footer */}
+                <div className="border-t border-teal-900/[0.08] bg-[#F2F7F5] px-5 py-3.5 space-y-2.5">
+                  <div className="flex items-baseline justify-between tabular-inr">
+                    <div>
+                      <span className="text-xs font-semibold text-[#4A6964]">
+                        Bill Total
+                      </span>
+                      {mobileCartStats.discountRupees > 0 ? (
+                        <span className="ml-2 text-xs font-bold text-[#0A3832]">
+                          (Saved {formatINR(mobileCartStats.discountRupees)})
+                        </span>
+                      ) : null}
+                    </div>
+                    <span className="font-[family-name:var(--font-display)] text-2xl font-extrabold text-[#07211D]">
+                      {formatINR(mobileCartStats.totalRupees)}
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="lg"
+                    className="w-full"
+                    disabled={
+                      isSubmitting ||
+                      cartItems.length === 0 ||
+                      (paymentMode === "KHATA" && !selectedCustomerId)
+                    }
+                    onClick={() => void triggerCheckoutAction()}
+                  >
+                    {isSubmitting
+                      ? dict.quickSale.confirmingCta
+                      : paymentMode === "SPLIT"
+                        ? "Open SplitPay Sheet →"
+                        : `Confirm ${paymentMode} Sale (${formatINR(mobileCartStats.totalRupees)})`}
+                  </Button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
+
+      {/* Barcode / Quick SKU Scanner Sheet */}
+      {barcodeModalOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Barcode and Quick SKU Lookup"
+              className="fixed inset-0 z-50 flex items-end justify-center bg-[#062E28]/55 backdrop-blur-xs sm:items-center sm:p-4"
+              onClick={() => setBarcodeModalOpen(false)}
+            >
+              <div
+                className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl space-y-3 sm:rounded-3xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-[family-name:var(--font-display)] text-base font-bold text-[#07211D]">
+                    📷 Barcode / Quick SKU Scan
+                  </h2>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setBarcodeModalOpen(false)}
+                  >
+                    Close
+                  </Button>
+                </div>
+                <Input
+                  autoFocus
+                  aria-label="Enter barcode or product name"
+                  placeholder="Type barcode digits or product name..."
+                  value={barcodeLookupQuery}
+                  onChange={(e) => setBarcodeLookupQuery(e.target.value)}
+                />
+                <div className="max-h-64 divide-y divide-teal-900/[0.06] overflow-y-auto rounded-2xl border border-teal-900/[0.08]">
+                  {barcodeMatches.map((prod) => (
+                    <button
+                      key={prod.id}
+                      type="button"
+                      disabled={prod.quantityAvailableBaseUnits <= 0}
+                      onClick={() => {
+                        quickAddProductToCart(prod);
+                        setBarcodeLookupQuery("");
+                        setBarcodeModalOpen(false);
+                      }}
+                      className="flex min-h-12 w-full items-center justify-between gap-2 px-3.5 py-2 text-left hover:bg-[#E6F2EE]/60 disabled:opacity-45"
+                    >
+                      <div className="min-w-0">
+                        <span className="block truncate text-sm font-bold text-[#07211D]">
+                          {prod.name}
+                        </span>
+                        <span className="block text-[11px] text-[#4A6964]">
+                          {prod.barcode ? `Barcode: ${prod.barcode}` : prod.base_unit_label}
+                        </span>
+                      </div>
+                      <span className="tabular-inr shrink-0 rounded-full bg-[#0A3832] px-3 py-1 text-xs font-bold text-white">
+                        + {formatINR(prod.selling_price)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
 
       {/* WhatsApp-Style Post-Sale Receipt Preview Modal */}
       {receiptModalOpen && confirmation && typeof document !== "undefined"
@@ -2279,7 +3044,11 @@ export function QuickSaleWorkspace({
                 if (mode === "SPLIT") {
                   setSplitPresetAmounts({});
                   setSplitSheetOpen(true);
+                } else if (typeof window !== "undefined" && window.innerWidth < 768) {
+                  setMobileCartOpen(true);
                 }
+              } else if (typeof window !== "undefined" && window.innerWidth < 768) {
+                setMobileCartOpen(true);
               }
               setVoiceSheetOpen(false);
               resetDraftKey();

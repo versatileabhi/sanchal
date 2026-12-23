@@ -179,10 +179,15 @@ export function MerchantShell({
 
   const activeItem = allRoutes.find((r) => r.key === activeRoute);
 
+  const isQuickSale = activeRoute === "quick-sale";
+
   return (
     <div
       lang={language}
-      className="flex min-h-screen w-full overflow-x-hidden bg-bazaar-motif text-foreground"
+      className={cn(
+        "flex w-full overflow-x-hidden bg-bazaar-motif text-foreground",
+        isQuickSale ? "h-dvh overflow-hidden overscroll-none md:h-auto md:min-h-screen md:overflow-visible" : "min-h-screen",
+      )}
     >
       {/* Persistent Command-Center Left Sidebar (Obsidian in Dark, Deep Forest-Teal in Light) */}
       <aside className="hidden md:flex md:w-60 md:shrink-0 md:flex-col lg:w-64 border-r border-sidebar-border bg-sidebar text-sidebar-ink transition-colors duration-180">
@@ -366,21 +371,30 @@ export function MerchantShell({
             </div>
           </div>
 
-          <TodaySummaryBar
-            storeId={storeId}
-            language={language}
-            initialSummary={initialTodaySummary}
-          />
+          <div className={isQuickSale ? "hidden md:block" : ""}>
+            <TodaySummaryBar
+              storeId={storeId}
+              language={language}
+              initialSummary={initialTodaySummary}
+            />
+          </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-3 pb-28 sm:px-6 sm:py-6 md:pb-12 animate-gf-enter">
+        <main
+          className={cn(
+            "mx-auto w-full max-w-6xl flex-1 animate-gf-enter",
+            isQuickSale
+              ? "overflow-hidden p-0 overscroll-none md:overflow-visible md:px-6 md:py-6 md:pb-12"
+              : "px-4 py-3 pb-28 sm:px-6 sm:py-6 md:pb-12",
+          )}
+        >
           {children}
         </main>
 
         {/* Floating Deep Teal Bottom Navigation Dock (Mobile PhonePe-Style) */}
         <nav
           aria-label="Merchant navigation"
-          className="mobile-bottom-tabbar fixed right-4 bottom-4 left-4 z-40 mx-auto flex max-w-sm items-center justify-around rounded-full border border-white/10 bg-[#0A2E28]/95 px-3 py-2 text-white shadow-2xl backdrop-blur-md md:hidden"
+          className="mobile-bottom-tabbar fixed right-4 bottom-3 left-4 z-40 mx-auto flex max-w-sm items-center justify-around rounded-full border border-white/10 bg-[#0A2E28]/95 px-3 py-1.5 text-white shadow-2xl backdrop-blur-md md:hidden"
         >
           {allRoutes
             .filter((item) =>

@@ -228,6 +228,15 @@ html[data-theme="dark"] .bg-bazaar-motif {
   font-variant-numeric: tabular-nums;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .brand-logo-light {
   display: block;
 }

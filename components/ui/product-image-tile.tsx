@@ -11,6 +11,7 @@ export interface ProductImageTileProps {
   badgeText?: string | null;
   badgeTone?: "green" | "amber" | "ink";
   showFavorite?: boolean;
+  compact?: boolean;
   className?: string;
 }
 
@@ -21,6 +22,7 @@ export function ProductImageTile({
   badgeText,
   badgeTone = "green",
   showFavorite = true,
+  compact = false,
   className,
 }: ProductImageTileProps) {
   const [favorited, setFavorited] = useState(false);
@@ -28,7 +30,8 @@ export function ProductImageTile({
   return (
     <div
       className={cn(
-        "group relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl border border-teal-900/[0.04] bg-[#E6F2EE]/50 dark:bg-sandstone",
+        "group relative flex items-center justify-center overflow-hidden border border-teal-900/[0.04] bg-[#E6F2EE]/50 dark:bg-sandstone",
+        compact ? "h-12 w-12 shrink-0 rounded-xl" : "aspect-square w-full rounded-2xl",
         className,
       )}
     >
@@ -37,10 +40,17 @@ export function ProductImageTile({
           src={imageUrl}
           alt={name}
           fill
-          sizes="(max-width: 640px) 44vw, 220px"
+          sizes={compact ? "48px" : "(max-width: 640px) 44vw, 220px"}
           unoptimized
-          className="object-contain p-3 transition-transform duration-300 group-hover:scale-105"
+          className={cn(
+            "object-contain transition-transform duration-300 group-hover:scale-105",
+            compact ? "p-1" : "p-3",
+          )}
         />
+      ) : compact ? (
+        <span aria-hidden="true" className="text-2xl leading-none">
+          {categoryEmoji}
+        </span>
       ) : (
         <div className="flex flex-col items-center justify-center gap-1.5 p-3 text-center text-[#5E7E79]">
           <span aria-hidden="true" className="text-4xl leading-none">
@@ -52,7 +62,7 @@ export function ProductImageTile({
         </div>
       )}
 
-      {badgeText ? (
+      {!compact && badgeText ? (
         <span
           className={cn(
             "absolute top-2 left-2 rounded-full px-2.5 py-0.5 text-[10px] font-bold shadow-2xs",
@@ -67,7 +77,7 @@ export function ProductImageTile({
         </span>
       ) : null}
 
-      {showFavorite ? (
+      {!compact && showFavorite ? (
         <button
           type="button"
           aria-label={favorited ? `Unpin ${name}` : `Pin ${name}`}
