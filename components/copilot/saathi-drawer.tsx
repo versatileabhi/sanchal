@@ -86,11 +86,11 @@ export function SaathiDrawer({
               role="dialog"
               aria-modal="true"
               aria-label={dict.insights.saathiTitle}
-              className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-4"
+              className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
               onClick={() => setIsOpen(false)}
             >
               <Card
-                className="w-full max-w-2xl border-border-strong max-h-[85vh] overflow-y-auto"
+                className="w-full max-w-2xl rounded-t-3xl rounded-b-none border-black/[0.08] max-h-[85vh] overflow-y-auto sm:rounded-3xl"
                 onClick={(e) => e.stopPropagation()}
               >
                 <CardHeader>

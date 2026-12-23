@@ -316,11 +316,11 @@ export default function DiagnosticsDrawer({
       role="dialog"
       aria-modal="true"
       aria-label="Galla Twin — Live Offline Integrity Proof"
-      className="fixed inset-0 z-50 flex justify-end bg-black/65"
+      className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
-        className="flex h-full w-full max-w-lg flex-col border-l border-border-strong bg-surface shadow-2xl"
+        className="flex h-full w-full max-w-lg flex-col rounded-t-3xl border-l border-black/[0.08] bg-surface shadow-2xl sm:rounded-l-3xl sm:rounded-tr-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-border-warm px-5 py-4">

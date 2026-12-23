@@ -205,7 +205,7 @@ export function MausamMarginCard({
   }
 
   return (
-    <Card className="border-border-strong">
+    <Card className="border-black/[0.05]">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -234,7 +234,7 @@ export function MausamMarginCard({
 
       <CardContent className="space-y-4">
         {isLoadingWeather || !analysis ? (
-          <div className="space-y-2 border border-border-warm bg-sandstone/30 p-4 text-xs text-ink-muted">
+          <div className="space-y-2 rounded-2xl bg-sandstone/60 p-4 text-xs text-ink-muted">
             Fetching local weather forecast (6h cache)...
           </div>
         ) : analysis.forecast.source === "unavailable" ? (
@@ -243,20 +243,20 @@ export function MausamMarginCard({
           </Alert>
         ) : (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2 border border-saffron/40 bg-saffron-soft/30 px-4 py-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#EDF7D9]/75 px-4 py-3.5 text-xs">
               <div>
-                <p className="font-semibold text-foreground">
+                <p className="font-semibold text-zinc-900 text-sm">
                   {analysis.signal.headline}
                 </p>
-                <p className="mt-0.5 font-semibold text-saffron-ink uppercase tracking-wide text-[11px]">
+                <p className="mt-0.5 font-semibold text-[#3B6607] uppercase tracking-wide text-[11px]">
                   {analysis.signal.actionDeadlineLabel}
                 </p>
               </div>
               <div className="text-right tabular-inr">
-                <span className="block text-[10px] text-ink-muted">
+                <span className="block text-[10px] text-zinc-600">
                   Est. Revenue Uplift
                 </span>
-                <strong className="font-[family-name:var(--font-display)] text-lg font-bold text-forest">
+                <strong className="font-[family-name:var(--font-display)] text-lg font-bold text-zinc-900">
                   {formatINR(analysis.totalEstimatedUpliftInr)}
                 </strong>
               </div>
@@ -269,19 +269,19 @@ export function MausamMarginCard({
             ) : null}
 
             {analysis.recommendations.length === 0 ? (
-              <p className="border border-border-warm bg-sandstone/25 p-3 text-xs text-ink-muted">
+              <p className="rounded-2xl bg-sandstone/50 p-3.5 text-xs text-ink-muted">
                 Current stock covers projected {analysis.signal.signal.toLowerCase()} demand (no gaps &gt; 5 units).
               </p>
             ) : (
-              <div className="divide-y divide-border-warm border border-border-warm">
+              <div className="divide-y divide-black/[0.05] rounded-2xl border border-black/[0.05] bg-surface">
                 {analysis.recommendations.map((rec) => (
                   <div
                     key={rec.productId}
-                    className="flex flex-wrap items-center justify-between gap-2 p-3 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 p-3.5 text-xs"
                   >
                     <div className="space-y-0.5">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-foreground">
+                        <span className="font-semibold text-foreground text-sm">
                           {rec.productName}
                         </span>
                         <Badge variant="saffron" className="tabular-inr">
@@ -303,7 +303,7 @@ export function MausamMarginCard({
                       <span className="block text-[10px] text-ink-muted">
                         Suggested Order
                       </span>
-                      <strong className="text-sm font-bold text-saffron-ink">
+                      <strong className="text-sm font-bold text-forest-ink">
                         +{rec.suggestedOrderQty} {rec.baseUnitLabel}
                       </strong>
                     </div>
@@ -319,7 +319,7 @@ export function MausamMarginCard({
                     href={buildSupplierWhatsAppUrl()}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-10 items-center justify-center bg-forest px-4 py-2 text-xs font-semibold text-white hover:bg-forest-hover"
+                    className="inline-flex min-h-10 items-center justify-center rounded-full bg-[#88C62A] px-5 py-2 text-xs font-bold text-zinc-900 shadow-xs hover:bg-[#74B816]"
                   >
                     {dict.mausamMargin.shareOrderCta} →
                   </a>

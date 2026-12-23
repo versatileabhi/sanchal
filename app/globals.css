@@ -2,13 +2,13 @@
 
 :root,
 html[data-theme="light"] {
-  /* Crisp Google-keynote minimalist light canvas + royal blue & emerald accents */
-  --surface-cream: #f6f8fb;
+  /* Soft porcelain lifestyle/commerce light canvas + fresh green & deep ink accents */
+  --surface-cream: #f8f9fa;
   --surface-sidebar: #0d1b2a;
   --surface-sidebar-card: #14263b;
   --surface-card: #ffffff;
-  --surface-sandstone: #eef2f7;
-  --surface-sandstone-deep: #e2e8f0;
+  --surface-sandstone: #f1f3f5;
+  --surface-sandstone-deep: #e4e7ec;
   --surface-input: #ffffff;
 
   /* Deep slate-navy sidebar tokens */
@@ -16,36 +16,40 @@ html[data-theme="light"] {
   --sidebar-ink-secondary: #cbd5e1;
   --sidebar-ink-muted: #94a3b8;
   --sidebar-border: rgba(255, 255, 255, 0.12);
-  --sidebar-active-bg: linear-gradient(90deg, rgba(26, 115, 232, 0.28), rgba(30, 142, 62, 0.12));
-  --sidebar-active-border: rgba(96, 165, 250, 0.45);
+  --sidebar-active-bg: linear-gradient(90deg, rgba(136, 198, 42, 0.25), rgba(30, 142, 62, 0.14));
+  --sidebar-active-border: rgba(136, 198, 42, 0.48);
 
-  /* High-contrast light canvas ink & crisp hard-border geometry */
-  --ink-primary: #0f172a;
-  --ink-secondary: #334155;
-  --ink-muted: #64748b;
-  --border-warm: #cbd5e1;
-  --border-strong: #94a3b8;
-  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
+  /* High-contrast porcelain ink & soft ambient geometry */
+  --ink-primary: #181a20;
+  --ink-secondary: #525866;
+  --ink-muted: #71717a;
+  --border-warm: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.14);
+  --card-shadow: 0 4px 24px rgba(0, 0, 0, 0.03);
 
-  /* Royal Blue (#1A73E8) primary & Emerald Green (#1E8E3E) secondary accents */
+  /* Primary deep-ink / brand accents + Fresh Green (#88C62A / #1E8E3E) */
   --accent-saffron: #1a73e8;
   --accent-saffron-hover: #1557b0;
-  --accent-saffron-soft: rgba(26, 115, 232, 0.1);
-  --accent-saffron-ink: #1557b0;
+  --accent-saffron-soft: #e0e7ff;
+  --accent-saffron-ink: #3730a3;
 
   --accent-forest: #1e8e3e;
   --accent-forest-hover: #137333;
-  --accent-forest-soft: rgba(30, 142, 62, 0.1);
-  --accent-forest-ink: #137333;
+  --accent-forest-soft: #edf7d9;
+  --accent-forest-ink: #3b6607;
+
+  --accent-fresh: #88c62a;
+  --accent-fresh-hover: #74b816;
+  --accent-fresh-soft: #eaf5d6;
 
   --status-amber: #b45309;
-  --status-amber-soft: rgba(245, 158, 11, 0.16);
+  --status-amber-soft: #fef3c7;
   --status-amber-ink: #92400e;
   --status-danger: #d93025;
-  --status-danger-soft: rgba(217, 48, 37, 0.11);
+  --status-danger-soft: #fee2e2;
   --status-danger-ink: #b3261e;
 
-  --chart-grid: rgba(15, 23, 42, 0.07);
+  --chart-grid: rgba(15, 23, 42, 0.06);
   --chart-crosshair: rgba(26, 115, 232, 0.35);
 
   /* Font stacks: Plus Jakarta Sans for UI/numbers, Tiro Devanagari for mr/hi */
@@ -128,6 +132,10 @@ html[data-theme="dark"] {
   --color-forest-soft: var(--accent-forest-soft);
   --color-forest-ink: var(--accent-forest-ink);
 
+  --color-fresh: var(--accent-fresh);
+  --color-fresh-hover: var(--accent-fresh-hover);
+  --color-fresh-soft: var(--accent-fresh-soft);
+
   --color-amber-status: var(--status-amber);
   --color-amber-soft: var(--status-amber-soft);
   --color-amber-ink: var(--status-amber-ink);
@@ -173,29 +181,10 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* GallaFlow UI uses crisp hard-border cards. The floating mobile navigation is the sole pill. */
-.rounded,
-.rounded-sm,
-.rounded-md,
-.rounded-lg,
-.rounded-xl,
-.rounded-2xl,
-.rounded-3xl,
-.rounded-full,
-.rounded-b,
-.rounded-b-sm,
-.rounded-b-md,
-.rounded-b-lg,
-.rounded-b-xl,
-.rounded-b-2xl {
-  border-radius: 0 !important;
-}
-
+/* Soft porcelain UI supports smooth rounded-3xl cards & pill capsules natively */
 .mobile-bottom-tabbar {
-  border-radius: 9999px !important;
-  box-shadow:
-    0 10px 24px rgba(15, 23, 42, 0.2),
-    0 0 0 1px rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
 }
 
 :lang(mr),
@@ -215,31 +204,23 @@ div[lang="hi"] main {
   font-size: calc(1em + 2px);
 }
 
-/* Crisp royal-blue & emerald telemetry accent bar */
+/* Subtle fresh matcha-green & emerald telemetry accent bar */
 .bg-awning-stripe {
   background-image: linear-gradient(
     90deg,
-    #1a73e8 0%,
-    rgba(26, 115, 232, 0.25) 50%,
+    #88c62a 0%,
+    rgba(136, 198, 42, 0.3) 50%,
     #1e8e3e 100%
   );
 }
 
-/* Lightweight micro-grid background (GPU friendly, no blur) */
+/* Soft porcelain background without harsh grid clutter */
 .bg-bazaar-motif {
   background-color: var(--surface-cream);
-  background-image:
-    linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
-  background-size: 36px 36px;
 }
 
 html[data-theme="dark"] .bg-bazaar-motif {
   background-color: var(--surface-cream);
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 36px 36px;
 }
 
 /* Tabular numerals for ₹ amounts, stock counts, percentages, and health metrics */

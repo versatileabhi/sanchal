@@ -9,7 +9,6 @@ import { PrefetchLink } from "@/components/layout/prefetch-link";
 import { TodaySummaryBar } from "@/components/layout/today-summary-bar";
 import { SignOutButton } from "@/components/merchant/sign-out-button";
 import {
-  AwningDivider,
   BrandLogo,
   LanguageSwitcher,
   Logo,
@@ -292,71 +291,92 @@ export function MerchantShell({
 
       {/* Right Main Telemetry Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-border-warm bg-surface">
-          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-            {/* Breadcrumb & Mobile Brand */}
-            <div className="flex items-center gap-2.5 min-w-0">
-              <PrefetchLink
-                href="/dashboard"
-                aria-label="GallaFlow Dashboard"
-                className="md:hidden rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
-              >
-                <Logo size={34} className="h-8 w-8 object-contain" />
-              </PrefetchLink>
-              <div className="flex items-center gap-2 text-xs sm:text-sm min-w-0">
+        <header className="sticky top-0 z-30 border-b border-black/[0.05] bg-white/90 backdrop-blur-md dark:border-white/[0.08] dark:bg-surface/95">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-2.5 px-4 py-3 sm:px-6">
+            {/* Top App Header Bar */}
+            <div className="flex items-center justify-between gap-2">
+              {/* Left: Clean circular Avatar / Brand mark */}
+              <div className="flex items-center gap-2.5 min-w-0">
                 <PrefetchLink
                   href="/dashboard"
-                  className="hidden sm:inline-flex items-center gap-1.5 text-ink-muted hover:text-foreground transition-colors"
+                  aria-label="GallaFlow Dashboard"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-200/70 bg-white shadow-xs transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fresh"
                 >
-                  <svg
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    aria-hidden="true"
-                    className="h-3.5 w-3.5"
-                  >
+                  <Logo size={28} className="h-7 w-7 object-contain" />
+                </PrefetchLink>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="truncate font-[family-name:var(--font-display)] text-sm sm:text-base font-bold text-foreground">
+                      {storeName}
+                    </span>
+                    <span
+                      title="Verified Kirana Workspace"
+                      className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#88C62A] text-[10px] font-bold text-zinc-900"
+                    >
+                      ✓
+                    </span>
+                  </div>
+                  <p className="hidden sm:block text-[11px] text-ink-muted">
+                    {activeItem?.group ?? "Overview"} · {activeItem?.label ?? storeName}
+                  </p>
+                </div>
+              </div>
+
+              {/* Right: Language pill, Notification bell/Diagnostics, Theme, Saathi */}
+              <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+                <div className="hidden lg:block">
+                  <DemoModeBar storeId={storeId} />
+                </div>
+                {storeId ? (
+                  <SaathiDrawer
+                    storeId={storeId}
+                    language={language}
+                    mode="drawer"
+                  />
+                ) : null}
+                <LanguageSwitcher
+                  value={language}
+                  persistToProfile={Boolean(storeId && !storeId.startsWith("demo-"))}
+                  label={dict.languageLabel}
+                />
+                <ThemeToggle className="hidden sm:inline-flex" />
+                <PrefetchLink
+                  href="/insights"
+                  aria-label="Alerts & Store Health"
+                  className="relative flex h-10 w-10 items-center justify-center rounded-full border border-zinc-200/70 bg-white text-zinc-700 shadow-xs hover:bg-zinc-50 dark:border-white/15 dark:bg-surface dark:text-foreground"
+                >
+                  <svg viewBox="0 0 20 20" fill="none" className="h-4.5 w-4.5" aria-hidden="true">
                     <path
-                      d="M2.5 7L8 2.5 13.5 7v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V7z"
+                      d="M10 3a5 5 0 00-5 5v2.6l-1.3 2.2A1 1 0 004.5 14h11a1 1 0 00.8-1.2L15 10.6V8a5 5 0 00-5-5zm-2 12a2 2 0 104 0"
                       stroke="currentColor"
-                      strokeWidth="1.4"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
                       strokeLinejoin="round"
                     />
                   </svg>
-                  <span>{activeItem?.group ?? "Overview"}</span>
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-2 right-2.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white"
+                  />
                 </PrefetchLink>
-                <span className="hidden sm:inline text-ink-muted">/</span>
-                <span className="truncate font-[family-name:var(--font-display)] font-semibold text-foreground">
-                  {activeItem?.label ?? storeName}
-                </span>
+                {storeId && !storeId.startsWith("demo-") ? (
+                  <SignOutButton label={dict.nav.signOut} />
+                ) : null}
               </div>
             </div>
 
-            {/* Right Utility Controls */}
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="md:hidden">
-                <CommandSearch routes={allRoutes} compact />
+            {/* Mobile / Tablet Pill Search Capsule & Demo Controls */}
+            <div className="flex flex-col gap-2 md:hidden">
+              <CommandSearch routes={allRoutes} compact />
+              <div className="flex items-center justify-between gap-2 overflow-x-auto pb-0.5">
+                <DemoModeBar storeId={storeId} />
               </div>
+            </div>
+            <div className="hidden md:flex lg:hidden items-center justify-end">
               <DemoModeBar storeId={storeId} />
-              <ThemeToggle />
-              {storeId ? (
-                <SaathiDrawer
-                  storeId={storeId}
-                  language={language}
-                  mode="drawer"
-                />
-              ) : null}
-              <LanguageSwitcher
-                value={language}
-                persistToProfile={Boolean(storeId && !storeId.startsWith("demo-"))}
-                label={dict.languageLabel}
-              />
-              <UserAvatar name={storeName} size="sm" />
-              {storeId && !storeId.startsWith("demo-") ? (
-                <SignOutButton label={dict.nav.signOut} />
-              ) : null}
             </div>
           </div>
 
-          <AwningDivider />
           <TodaySummaryBar
             storeId={storeId}
             language={language}
@@ -364,42 +384,51 @@ export function MerchantShell({
           />
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-8 md:pb-8 animate-gf-enter">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-36 sm:px-6 sm:py-8 md:pb-12 animate-gf-enter">
           {children}
         </main>
 
+        {/* Floating Porcelain Pill Navigation Dock (Mobile) */}
         <nav
           aria-label="Merchant navigation"
-          style={{ borderRadius: "1rem" }}
-          className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex md:hidden min-h-11 items-stretch justify-between gap-1 border border-border-strong bg-surface px-2 py-1.5 shadow-[0_10px_24px_rgba(15,23,42,0.2)]"
+          className="mobile-bottom-tabbar fixed right-4 bottom-4 left-4 z-40 mx-auto flex max-w-md items-center justify-around rounded-full border border-zinc-200/80 bg-white/95 px-2.5 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.08)] backdrop-blur-md md:hidden dark:border-white/15 dark:bg-surface/95"
         >
-          {allRoutes.map((item) => {
-            const isActive = item.key === activeRoute;
-            return (
-              <PrefetchLink
-                key={item.key}
-                href={item.href}
-                aria-current={isActive ? "page" : undefined}
-                aria-label={item.label}
-                title={item.label}
-                className={cn(
-                  "relative flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-none px-1 transition-colors",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-saffron",
-                  isActive
-                    ? "bg-saffron-soft text-saffron-ink shadow-[inset_0_-2px_0_var(--accent-saffron)]"
-                    : "text-ink-secondary hover:bg-sandstone hover:text-foreground",
-                )}
-              >
-                {isActive ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-2.5 top-0 h-0.5 rounded-none bg-saffron"
-                  />
-                ) : null}
-                <NavIcon route={item.key as MerchantRouteKey} size="21" />
-              </PrefetchLink>
-            );
-          })}
+          {allRoutes
+            .filter((item) =>
+              ["dashboard", "quick-sale", "inventory", "khata", "purchases"].includes(item.key),
+            )
+            .map((item) => {
+              const isActive = item.key === activeRoute;
+              const shortLabel =
+                item.key === "dashboard"
+                  ? dict.nav.home
+                  : item.key === "quick-sale"
+                    ? "POS"
+                    : item.key === "inventory"
+                      ? "Stock"
+                      : item.key === "khata"
+                        ? dict.nav.khata
+                        : "Bills";
+              return (
+                <PrefetchLink
+                  key={item.key}
+                  href={item.href}
+                  aria-current={isActive ? "page" : undefined}
+                  aria-label={item.label}
+                  title={item.label}
+                  className={cn(
+                    "flex min-h-11 items-center justify-center gap-1.5 rounded-full transition-all duration-150",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fresh",
+                    isActive
+                      ? "bg-[#ECF7D9] px-3.5 py-2 text-xs font-semibold text-zinc-900 shadow-2xs"
+                      : "min-w-11 p-2 text-zinc-400 hover:text-zinc-700 dark:text-ink-muted dark:hover:text-foreground",
+                  )}
+                >
+                  <NavIcon route={item.key as MerchantRouteKey} size="21" />
+                  {isActive ? <span className="whitespace-nowrap">{shortLabel}</span> : null}
+                </PrefetchLink>
+              );
+            })}
         </nav>
       </div>
     </div>

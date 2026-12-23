@@ -64,7 +64,7 @@ export function LanguageSwitcher({
       <div
         role="group"
         aria-label={label}
-        className="inline-flex flex-wrap items-center gap-1 rounded-none border border-border-warm bg-sandstone p-1"
+        className="inline-flex flex-wrap items-center gap-1 rounded-full border border-black/[0.06] bg-sandstone p-1 dark:border-white/10"
       >
         {LANGUAGE_OPTIONS.map((option) => {
           const isActive = activeLanguage === option.code;
@@ -76,12 +76,12 @@ export function LanguageSwitcher({
               disabled={isPending}
               onClick={() => void handleSelect(option.code)}
               className={cn(
-                "min-h-9 rounded-none px-2.5 py-1 text-xs font-semibold transition-all duration-150 sm:text-sm",
+                "min-h-8 rounded-full px-3 py-1 text-xs font-semibold transition-all duration-150 sm:text-sm",
                 option.code !== "en" && "font-devanagari font-normal",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron",
                 isActive
-                  ? "border border-border-strong bg-surface text-foreground shadow-xs"
-                  : "border border-transparent text-ink-secondary hover:bg-surface/60 hover:text-foreground",
+                  ? "bg-surface text-foreground shadow-xs"
+                  : "text-ink-secondary hover:bg-surface/60 hover:text-foreground",
               )}
             >
               {option.nativeLabel}

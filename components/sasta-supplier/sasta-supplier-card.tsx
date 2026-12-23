@@ -185,7 +185,7 @@ export function SastaSupplierCard({
   }
 
   return (
-    <Card className="border-border-strong">
+    <Card className="border-black/[0.05]">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -195,7 +195,7 @@ export function SastaSupplierCard({
           {report ? (
             <Badge
               variant={
-                report.overpayingProductCount > 0 ? "saffron" : "neutral"
+                report.overpayingProductCount > 0 ? "forest" : "neutral"
               }
               className="tabular-inr"
             >
@@ -207,7 +207,7 @@ export function SastaSupplierCard({
 
       <CardContent className="space-y-4">
         {isLoading ? (
-          <div className="border border-border-warm bg-sandstone/30 p-4 text-xs text-ink-muted">
+          <div className="rounded-2xl bg-sandstone/60 p-4 text-xs text-ink-muted">
             Analyzing verified OCR invoice price history...
           </div>
         ) : !report || report.insights.length === 0 ? (
@@ -216,23 +216,23 @@ export function SastaSupplierCard({
           </Alert>
         ) : (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-3 border border-border-strong bg-sandstone/40 px-4 py-3 text-xs tabular-inr">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#EDF7D9]/75 px-4 py-3.5 text-xs tabular-inr">
               <div>
-                <span className="block font-semibold text-foreground">
+                <span className="block font-semibold text-zinc-900 text-sm">
                   {report.overpayingProductCount > 0
                     ? `Potential savings spotted on ${report.overpayingProductCount} product(s)`
                     : "Supplier rates reviewed across confirmed bills"}
                 </span>
-                <span className="text-[11px] text-ink-muted">
+                <span className="text-xs text-zinc-600">
                   Estimate based on verified OCR invoices (≥80% confidence, ≥3
                   invoices/supplier)
                 </span>
               </div>
               <div className="text-right">
-                <span className="block text-[10px] text-ink-muted">
+                <span className="block text-[10px] text-zinc-600">
                   Estimated Monthly Savings
                 </span>
-                <strong className="font-[family-name:var(--font-display)] text-2xl font-bold text-forest">
+                <strong className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#3B6607]">
                   {formatINR(fromPaise(report.estimatedMonthlySavingsPaise))}
                 </strong>
               </div>
@@ -242,7 +242,7 @@ export function SastaSupplierCard({
               {report.insights.slice(0, 5).map((item) => (
                 <div
                   key={item.productKey}
-                  className="border border-border-warm bg-surface p-3.5 text-xs space-y-2"
+                  className="rounded-2xl border border-black/[0.05] bg-surface p-4 text-xs space-y-2.5 shadow-2xs dark:border-white/10"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-[family-name:var(--font-display)] text-sm font-bold text-foreground">
@@ -262,11 +262,11 @@ export function SastaSupplierCard({
                     </div>
                   </div>
 
-                  <div className="divide-y divide-border-warm/60 border border-border-warm bg-sandstone/20">
+                  <div className="divide-y divide-black/[0.04] rounded-2xl bg-sandstone/45">
                     {item.suppliers.map((s) => (
                       <div
                         key={s.normalizedSupplierKey}
-                        className="flex items-center justify-between gap-2 px-3 py-2 tabular-inr"
+                        className="flex items-center justify-between gap-2 px-3.5 py-2.5 tabular-inr"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="font-medium text-foreground truncate">
@@ -315,7 +315,7 @@ export function SastaSupplierCard({
                 href={buildWhatsAppSummaryUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-9 items-center justify-center bg-forest px-3 py-1.5 text-xs font-semibold text-white hover:bg-forest-hover"
+                className="inline-flex min-h-9 items-center justify-center rounded-full bg-[#88C62A] px-4 py-1.5 text-xs font-bold text-zinc-900 hover:bg-[#74B816]"
               >
                 Share on WhatsApp →
               </a>
@@ -330,14 +330,14 @@ export function SastaSupplierCard({
               role="dialog"
               aria-modal="true"
               aria-label="Smart Order List by Best Supplier"
-              className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-4"
+              className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
               onClick={() => setOrderSheetOpen(false)}
             >
               <div
-                className="w-full max-w-lg max-h-[85vh] overflow-y-auto border border-border-strong bg-surface shadow-2xl"
+                className="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-t-3xl border border-black/[0.08] bg-surface shadow-2xl sm:rounded-3xl"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="flex items-start justify-between gap-3 border-b border-border-warm px-5 py-4">
+                <div className="flex items-start justify-between gap-3 border-b border-black/[0.06] px-5 py-4">
                   <div>
                     <h3 className="font-[family-name:var(--font-display)] text-base font-bold text-foreground">
                       Draft Smart Order List (Grouped by ★ BEST Supplier)
@@ -360,7 +360,7 @@ export function SastaSupplierCard({
                   {report.smartOrderGroups.map((group) => (
                     <div
                       key={group.supplierKey}
-                      className="border border-border-warm p-3 space-y-2"
+                      className="rounded-2xl border border-black/[0.06] p-3.5 space-y-2"
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-foreground text-sm">
@@ -392,7 +392,7 @@ export function SastaSupplierCard({
                     href={buildWhatsAppSummaryUrl()}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-10 w-full items-center justify-center bg-forest px-4 py-2 text-xs font-semibold text-white hover:bg-forest-hover"
+                    className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#88C62A] px-5 py-2.5 text-sm font-bold text-zinc-900 hover:bg-[#74B816]"
                   >
                     Share Smart Order on WhatsApp →
                   </a>

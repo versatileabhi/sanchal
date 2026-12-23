@@ -178,18 +178,18 @@ export function TodaySummaryBar({
   return (
     <div
       data-testid="today-summary-bar"
-      className="border-t border-border-warm bg-sandstone/60 px-4 py-2 sm:px-6"
+      className="border-t border-black/[0.04] bg-[#F8F9FA]/90 px-4 py-2 sm:px-6 dark:border-white/[0.06] dark:bg-surface"
     >
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 text-sm sm:text-base">
-        <div className="flex items-center gap-1.5 text-ink-secondary">
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-2 rounded-full bg-[#EDF7D9] px-3 py-0.5 text-xs sm:text-sm font-medium text-[#3B6607]">
           <span>{dict.mobileUx.todayLabel}:</span>
-          <span className="tabular-inr text-lg font-bold text-saffron">
+          <span className="tabular-inr text-sm sm:text-base font-extrabold text-zinc-900">
             {formatINR(summary.totalAmount)}
           </span>
         </div>
-        <div className="tabular-inr text-sm sm:text-base text-ink-secondary">
-          <span className="font-bold text-foreground">{summary.billCount}</span>{" "}
-          {dict.mobileUx.billsLabel}
+        <div className="tabular-inr inline-flex items-center gap-1 rounded-full bg-[#F1F3F5] px-3 py-0.5 text-xs sm:text-sm text-zinc-700 dark:bg-sandstone dark:text-foreground">
+          <span className="font-bold text-zinc-900 dark:text-foreground">{summary.billCount}</span>{" "}
+          <span>{dict.mobileUx.billsLabel}</span>
         </div>
       </div>
     </div>

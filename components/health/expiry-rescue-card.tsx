@@ -196,7 +196,7 @@ export function ExpiryRescueCard({
   }
 
   return (
-    <Card className="border-border-strong">
+    <Card className="border-black/[0.05]">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -215,38 +215,38 @@ export function ExpiryRescueCard({
       <CardContent className="space-y-4">
         {/* Strictly Separated Risk vs Projected Recovery vs Actual Revenue */}
         <div className="grid gap-3 sm:grid-cols-3 tabular-inr">
-          <div className="border border-amber-status/40 bg-amber-soft/25 p-3">
-            <span className="block text-[11px] font-medium text-ink-muted">
+          <div className="rounded-2xl border border-amber-status/20 bg-[#FEF3C7]/65 p-3.5">
+            <span className="block text-xs font-medium text-ink-secondary">
               {dict.expiryRescue.costAtRiskLabel}
             </span>
             <strong className="mt-1 block font-[family-name:var(--font-display)] text-2xl font-bold text-amber-ink">
               {formatINR(plan.totalCostAtRiskInr)}
             </strong>
-            <span className="text-[11px] text-ink-secondary">
+            <span className="text-xs text-ink-secondary">
               {plan.totalUnitsAtRisk} units across {plan.affectedBatchCount} batch(es)
             </span>
           </div>
 
-          <div className="border border-saffron/30 bg-saffron-soft/25 p-3">
-            <span className="block text-[11px] font-medium text-ink-muted">
+          <div className="rounded-2xl border border-saffron/15 bg-[#E0E7FF]/60 p-3.5">
+            <span className="block text-xs font-medium text-ink-secondary">
               {dict.expiryRescue.projectedRecoveryLabel}
             </span>
             <strong className="mt-1 block font-[family-name:var(--font-display)] text-2xl font-bold text-saffron-ink">
               {formatINR(plan.totalProjectedRecoveryInr)}
             </strong>
-            <span className="text-[11px] text-ink-secondary">
+            <span className="text-xs text-ink-secondary">
               Forecast on projected unsold stock
             </span>
           </div>
 
-          <div className="border border-forest/30 bg-forest-soft/25 p-3">
-            <span className="block text-[11px] font-medium text-ink-muted">
+          <div className="rounded-2xl border border-forest/15 bg-[#EDF7D9]/70 p-3.5">
+            <span className="block text-xs font-medium text-ink-secondary">
               {dict.expiryRescue.actualRevenueLabel}
             </span>
-            <strong className="mt-1 block font-[family-name:var(--font-display)] text-2xl font-bold text-forest">
+            <strong className="mt-1 block font-[family-name:var(--font-display)] text-2xl font-bold text-forest-ink">
               {formatINR(plan.actualClearanceRevenueInr)}
             </strong>
-            <span className="text-[11px] text-ink-secondary">
+            <span className="text-xs text-ink-secondary">
               {plan.actualClearanceUnitsSold} unit(s) sold via clearance
             </span>
           </div>
@@ -255,7 +255,7 @@ export function ExpiryRescueCard({
         {feedback ? <Alert variant="success">{feedback}</Alert> : null}
 
         {plan.recommendations.length === 0 ? (
-          <p className="border border-border-warm bg-sandstone/30 p-4 text-xs text-ink-muted">
+          <p className="rounded-2xl bg-sandstone/60 p-4 text-xs text-ink-muted">
             No active non-expired stock batches expiring within the next 7 days.
           </p>
         ) : (
@@ -276,7 +276,7 @@ export function ExpiryRescueCard({
               return (
                 <div
                   key={rec.batchId}
-                  className="border border-border-strong bg-surface p-4 space-y-3 text-xs"
+                  className="rounded-2xl border border-black/[0.05] bg-surface p-4 space-y-3 text-xs shadow-2xs dark:border-white/10"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
@@ -328,7 +328,7 @@ export function ExpiryRescueCard({
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-warm pt-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.05] pt-3 dark:border-white/10">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-[11px] font-medium text-ink-muted mr-1">
                         Discount:
@@ -343,10 +343,10 @@ export function ExpiryRescueCard({
                               [rec.batchId]: pct,
                             }))
                           }
-                          className={`min-h-8 border px-2.5 py-1 text-[11px] font-semibold tabular-inr ${
+                          className={`min-h-9 rounded-full px-3 py-1 text-xs font-semibold tabular-inr transition-colors ${
                             currentDiscount === pct
-                              ? "border-saffron bg-saffron text-white"
-                              : "border-border-warm bg-sandstone/40 text-foreground hover:bg-sandstone"
+                              ? "bg-[#181A20] text-white"
+                              : "bg-[#F1F3F5] text-zinc-700 hover:bg-zinc-200"
                           }`}
                         >
                           {pct}%
@@ -386,7 +386,7 @@ export function ExpiryRescueCard({
                       {rec.approvedOffer ? (
                         <Link
                           href={quickSaleHref}
-                          className="inline-flex min-h-9 items-center justify-center bg-forest px-3 py-1.5 text-xs font-semibold text-white hover:bg-forest-hover"
+                          className="inline-flex min-h-9 items-center justify-center rounded-full bg-[#88C62A] px-4 py-1.5 text-xs font-bold text-zinc-900 hover:bg-[#74B816]"
                         >
                           {dict.expiryRescue.applyInSaleCta} →
                         </Link>
@@ -396,7 +396,7 @@ export function ExpiryRescueCard({
                         href={buildWhatsAppPromoUrl(rec)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-9 items-center justify-center border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-sandstone"
+                        className="inline-flex min-h-9 items-center justify-center rounded-full border border-zinc-200/90 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-900 hover:bg-zinc-50"
                       >
                         WhatsApp Offer
                       </a>

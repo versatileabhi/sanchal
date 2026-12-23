@@ -252,11 +252,11 @@ export default function VoiceCheckoutSheet({
       role="dialog"
       aria-modal="true"
       aria-label={dict.voiceCheckout.title}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg max-h-[90vh] overflow-y-auto border border-border-strong bg-surface shadow-2xl"
+        className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-t-3xl border border-black/[0.08] bg-surface shadow-2xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-border-warm px-5 py-4">

@@ -153,10 +153,10 @@ export function DemoModeBar({ storeId }: { storeId?: string }) {
                   ? "forest"
                   : "neutral"
           }
-          className="tabular-inr"
+          className="tabular-inr shrink-0"
         >
           <span
-            className={`h-1.5 w-1.5 ${
+            className={`h-2 w-2 rounded-full ${
               conflictCount > 0
                 ? "bg-danger-status"
                 : pendingCount > 0 || simOffline

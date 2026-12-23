@@ -47,13 +47,13 @@ export function MerchantHeader({
   ];
 
   return (
-    <header className="bg-surface">
-      <div className="border-b border-border-warm/70">
+    <header className="border-b border-black/[0.05] bg-white/90 backdrop-blur-md dark:border-white/[0.08] dark:bg-surface">
+      <div>
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-2.5 rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+              className="inline-flex items-center gap-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fresh"
             >
               <Logo size={34} className="h-8 w-8 shrink-0 object-contain" />
               <BrandLogo variant="compact" />

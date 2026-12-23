@@ -64,10 +64,10 @@ async function DashboardContent({
         activeRoute="dashboard"
       >
         <div className="flex flex-col gap-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border border-border-warm bg-surface px-6 py-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-black/[0.05] bg-surface px-6 py-5 shadow-[0_4px_24px_rgba(0,0,0,0.03)]">
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-xs text-ink-muted tabular-inr">
-                <span className="h-2 w-2 bg-forest animate-gf-pulse" />
+                <span className="h-2 w-2 rounded-full bg-forest animate-gf-pulse" />
                 <span>Judge Demo Preset · Offline-First Ready</span>
               </div>
               <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -80,13 +80,13 @@ async function DashboardContent({
             <div className="flex flex-wrap items-center gap-2.5">
               <Link
                 href="/purchases?demo=1"
-                className="inline-flex min-h-11 items-center justify-center border border-border-strong bg-surface px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-sandstone"
+                className="inline-flex min-h-11 items-center justify-center rounded-full border border-zinc-200/90 bg-white px-5 py-2.5 text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-50"
               >
                 {dict.nav.purchases}
               </Link>
               <Link
                 href="/quick-sale?demo=1"
-                className="inline-flex min-h-12 items-center justify-center bg-saffron px-5 py-3 text-base font-semibold text-white transition-all duration-150 hover:bg-saffron-hover"
+                className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#181A20] px-6 py-3 text-sm sm:text-base font-semibold text-white shadow-sm transition-all duration-150 hover:bg-[#111827]"
               >
                 {dict.dashboard.quickSaleCta}
               </Link>
@@ -167,13 +167,13 @@ async function DashboardContent({
               <CardFooter className="gap-2">
                 <Link
                   href="/khata?demo=1"
-                  className="inline-flex min-h-9 flex-1 items-center justify-center border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-sandstone"
+                  className="inline-flex min-h-10 flex-1 items-center justify-center rounded-full border border-zinc-200/90 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-900 hover:bg-zinc-50"
                 >
                   {dict.nav.khata}
                 </Link>
                 <Link
                   href="/inventory?demo=1"
-                  className="inline-flex min-h-9 flex-1 items-center justify-center border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-sandstone"
+                  className="inline-flex min-h-10 flex-1 items-center justify-center rounded-full border border-zinc-200/90 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-900 hover:bg-zinc-50"
                 >
                   {dict.nav.inventory}
                 </Link>
@@ -265,10 +265,10 @@ async function DashboardContent({
       }}
     >
       <div className="flex flex-col gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-none border border-border-warm bg-surface px-6 py-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-black/[0.05] bg-surface px-6 py-5 shadow-[0_4px_24px_rgba(0,0,0,0.03)]">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs text-ink-muted tabular-inr">
-              <span className="h-2 w-2 rounded-none bg-forest animate-gf-pulse" />
+              <span className="h-2 w-2 rounded-full bg-forest animate-gf-pulse" />
               <span>
                 {dict.dashboard.lastUpdatedLabel}: {lastUpdatedText}
               </span>
@@ -283,13 +283,13 @@ async function DashboardContent({
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/purchases"
-              className="inline-flex min-h-11 items-center justify-center rounded-none border border-border-strong bg-surface px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-sandstone focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-zinc-200/90 bg-white px-5 py-2.5 text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fresh"
             >
               {dict.nav.purchases}
             </Link>
             <Link
               href="/quick-sale"
-              className="inline-flex min-h-12 items-center justify-center rounded-none bg-saffron px-5 py-3 text-base font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_14px_rgba(26,115,232,0.28)] transition-all duration-150 hover:bg-saffron-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+              className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#181A20] px-6 py-3 text-sm sm:text-base font-semibold text-white shadow-sm transition-all duration-150 hover:bg-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900"
             >
               {dict.dashboard.quickSaleCta}
             </Link>
@@ -403,13 +403,13 @@ async function DashboardContent({
             <CardFooter className="gap-2">
               <Link
                 href="/khata"
-                className="inline-flex min-h-9 flex-1 items-center justify-center rounded-none border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-sandstone"
+                className="inline-flex min-h-10 flex-1 items-center justify-center rounded-full border border-zinc-200/90 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-900 hover:bg-zinc-50"
               >
                 {dict.nav.khata}
               </Link>
               <Link
                 href="/inventory"
-                className="inline-flex min-h-9 flex-1 items-center justify-center rounded-none border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-sandstone"
+                className="inline-flex min-h-10 flex-1 items-center justify-center rounded-full border border-zinc-200/90 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-900 hover:bg-zinc-50"
               >
                 {dict.nav.inventory}
               </Link>

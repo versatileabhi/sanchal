@@ -23,5 +23,9 @@ export {
   type LanguageSwitcherProps,
 } from "./language-switcher";
 export { Logo, type LogoProps } from "./logo";
+export {
+  ProductImageTile,
+  type ProductImageTileProps,
+} from "./product-image-tile";
 export { ThemeToggle, type ThemeMode } from "./theme-toggle";
 export { UserAvatar, type UserAvatarProps } from "./user-avatar";

@@ -80,46 +80,62 @@ export function DashboardVoiceHero({
 
   return (
     <>
-      <div>
-        <button
-          type="button"
-          onClick={() => setVoiceOpen(true)}
-          onMouseEnter={() => {
-            void import("@/components/voice-checkout/voice-checkout-sheet");
-          }}
-          onFocus={() => {
-            void import("@/components/voice-checkout/voice-checkout-sheet");
-          }}
-          className="flex min-h-20 w-full items-center justify-center gap-4 rounded-none border-2 border-saffron bg-saffron px-6 py-5 text-white shadow-[var(--card-shadow)] transition-colors hover:bg-saffron-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron focus-visible:ring-offset-2"
-        >
-          <span
-            aria-hidden="true"
-            className="flex h-12 w-12 shrink-0 items-center justify-center border border-white/30 bg-white/10 text-2xl"
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#A3D139] via-[#88C62A] to-[#74B816] p-6 text-zinc-900 shadow-[0_8px_30px_rgba(136,198,42,0.22)]">
+        <div className="flex items-center justify-between gap-4">
+          <div className="space-y-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/20 px-3 py-1 text-xs font-semibold text-white backdrop-blur-xs">
+              <span aria-hidden="true">🎙️</span>
+              <span>Voice Billing · {dict.mobileUx.bolHeroTitle}</span>
+            </span>
+            <div className="space-y-1">
+              <h2 className="font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900 leading-tight">
+                Create Bill in Seconds using Voice
+              </h2>
+              <p className="devanagari-plus2 text-sm font-medium text-zinc-900/85">
+                {dict.mobileUx.bolHeroSubtitle}
+              </p>
+            </div>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setVoiceOpen(true)}
+                onMouseEnter={() => {
+                  void import("@/components/voice-checkout/voice-checkout-sheet");
+                }}
+                onFocus={() => {
+                  void import("@/components/voice-checkout/voice-checkout-sheet");
+                }}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#181A20] px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-transform hover:bg-[#111827] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2"
+              >
+                <span>Start Voice Bill</span>
+                <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            aria-label="Open Bol Ke Bill Voice Checkout"
+            onClick={() => setVoiceOpen(true)}
+            className="hidden sm:flex h-24 w-24 shrink-0 items-center justify-center rounded-full border border-white/40 bg-white/30 text-zinc-900 shadow-inner backdrop-blur-xs transition-transform hover:scale-105 active:scale-95"
           >
             <svg
               viewBox="0 0 24 24"
               fill="none"
-              className="h-7 w-7"
+              className="h-10 w-10"
               stroke="currentColor"
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
+              aria-hidden="true"
             >
               <rect x="9" y="2" width="6" height="12" rx="3" />
               <path d="M5 10a7 7 0 0 0 14 0" />
               <line x1="12" y1="19" x2="12" y2="22" />
               <line x1="8" y1="22" x2="16" y2="22" />
             </svg>
-          </span>
-          <span className="text-left">
-            <span className="block font-[family-name:var(--font-display)] text-2xl font-bold uppercase tracking-tight">
-              🎙️ {dict.mobileUx.bolHeroTitle}
-            </span>
-            <span className="devanagari-plus2 block text-sm font-medium text-white/95">
-              {dict.mobileUx.bolHeroSubtitle}
-            </span>
-          </span>
-        </button>
+          </button>
+        </div>
       </div>
 
       {voiceOpen ? (
