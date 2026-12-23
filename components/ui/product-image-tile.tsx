@@ -4,6 +4,8 @@ import Image from "next/image";
 import { useState } from "react";
 import { cn } from "@/lib/utils/cn";
 
+export type ProductImageTileSize = "pos" | "drawer" | "desktop" | "tile";
+
 export interface ProductImageTileProps {
   name: string;
   imageUrl?: string | null;
@@ -12,8 +14,23 @@ export interface ProductImageTileProps {
   badgeTone?: "green" | "amber" | "ink";
   showFavorite?: boolean;
   compact?: boolean;
+  size?: ProductImageTileSize;
   className?: string;
 }
+
+const sizeClasses: Record<ProductImageTileSize, string> = {
+  drawer: "h-10 w-10 shrink-0 rounded-xl",
+  pos: "h-12 w-12 shrink-0 rounded-xl",
+  desktop: "h-14 w-14 shrink-0 rounded-xl",
+  tile: "aspect-square w-full rounded-2xl",
+};
+
+const iconTextSizes: Record<ProductImageTileSize, string> = {
+  drawer: "text-xl leading-none",
+  pos: "text-2xl leading-none",
+  desktop: "text-2xl leading-none",
+  tile: "text-4xl leading-none",
+};
 
 export function ProductImageTile({
   name,
@@ -23,37 +40,54 @@ export function ProductImageTile({
   badgeTone = "green",
   showFavorite = true,
   compact = false,
+  size,
   className,
 }: ProductImageTileProps) {
   const [favorited, setFavorited] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+
+  const resolvedSize: ProductImageTileSize = size ?? (compact ? "pos" : "tile");
+  const showImage = Boolean(imageUrl) && failedUrl !== imageUrl;
 
   return (
     <div
       className={cn(
-        "group relative flex items-center justify-center overflow-hidden border border-teal-900/[0.04] bg-[#E6F2EE]/50 dark:bg-sandstone",
-        compact ? "h-12 w-12 shrink-0 rounded-xl" : "aspect-square w-full rounded-2xl",
+        "group relative flex items-center justify-center overflow-hidden transition-colors",
+        showImage
+          ? "border border-teal-900/[0.08] bg-white/95 p-1 shadow-xs"
+          : "border border-teal-900/[0.04] bg-[#E6F2EE]/50 dark:bg-sandstone",
+        sizeClasses[resolvedSize],
         className,
       )}
     >
-      {imageUrl ? (
+      {showImage && imageUrl ? (
         <Image
           src={imageUrl}
           alt={name}
           fill
-          sizes={compact ? "48px" : "(max-width: 640px) 44vw, 220px"}
+          sizes={
+            resolvedSize === "drawer"
+              ? "40px"
+              : resolvedSize === "pos"
+                ? "48px"
+                : resolvedSize === "desktop"
+                  ? "56px"
+                  : "(max-width: 640px) 44vw, 220px"
+          }
           unoptimized
+          onError={() => setFailedUrl(imageUrl)}
           className={cn(
             "object-contain transition-transform duration-300 group-hover:scale-105",
-            compact ? "p-1" : "p-3",
+            resolvedSize === "tile" ? "p-2.5" : "p-0.5",
           )}
         />
-      ) : compact ? (
-        <span aria-hidden="true" className="text-2xl leading-none">
+      ) : resolvedSize !== "tile" ? (
+        <span aria-hidden="true" className={iconTextSizes[resolvedSize]}>
           {categoryEmoji}
         </span>
       ) : (
         <div className="flex flex-col items-center justify-center gap-1.5 p-3 text-center text-[#5E7E79]">
-          <span aria-hidden="true" className="text-4xl leading-none">
+          <span aria-hidden="true" className={iconTextSizes.tile}>
             {categoryEmoji}
           </span>
           <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5E7E79]/85">
@@ -62,7 +96,7 @@ export function ProductImageTile({
         </div>
       )}
 
-      {!compact && badgeText ? (
+      {resolvedSize === "tile" && badgeText ? (
         <span
           className={cn(
             "absolute top-2 left-2 rounded-full px-2.5 py-0.5 text-[10px] font-bold shadow-2xs",
@@ -77,7 +111,7 @@ export function ProductImageTile({
         </span>
       ) : null}
 
-      {!compact && showFavorite ? (
+      {resolvedSize === "tile" && showFavorite ? (
         <button
           type="button"
           aria-label={favorited ? `Unpin ${name}` : `Pin ${name}`}
@@ -87,9 +121,7 @@ export function ProductImageTile({
           }}
           className={cn(
             "absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 shadow-xs backdrop-blur-xs transition-colors",
-            favorited
-              ? "text-red-500"
-              : "text-zinc-400 hover:text-red-500",
+            favorited ? "text-red-500" : "text-zinc-400 hover:text-red-500",
           )}
         >
           <svg
