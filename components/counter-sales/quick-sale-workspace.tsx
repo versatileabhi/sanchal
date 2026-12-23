@@ -46,20 +46,6 @@ const LazyUpiIntentQr = dynamic(
   },
 );
 
-function getCategoryEmoji(categoryName: string | null | undefined): string {
-  const lower = (categoryName ?? "").toLowerCase();
-  if (lower.includes("dairy") || lower.includes("milk") || lower.includes("bakery")) {
-    return "🥛";
-  }
-  if (lower.includes("oil")) return "🫗";
-  if (lower.includes("grain") || lower.includes("staple") || lower.includes("rice")) {
-    return "🌾";
-  }
-  if (lower.includes("snack") || lower.includes("biscuit")) return "🍪";
-  if (lower.includes("beverage") || lower.includes("tea")) return "☕";
-  return "📦";
-}
-
 function nowPerfMs(): number {
   return typeof performance !== "undefined" ? performance.now() : 0;
 }
@@ -120,6 +106,10 @@ import {
   emitDemoSnapshotUpdated,
 } from "@/components/layout/demo-mode-bar";
 import { SplitPaymentSheet } from "@/components/counter-sales/split-payment-sheet";
+import {
+  getProductCategoryEmoji,
+  resolveProductImageUrl,
+} from "@/features/catalog/product-images";
 import type { ProductCatalogItem } from "@/features/catalog/types";
 import { allocateFefoBatches } from "@/features/counter-sales/service";
 import {
@@ -1495,9 +1485,10 @@ export function QuickSaleWorkspace({
                   >
                     <div className="flex items-start gap-2">
                       <ProductImageTile
-                        compact
+                        size="pos"
                         name={product.name}
-                        categoryEmoji={getCategoryEmoji(product.categoryName)}
+                        imageUrl={resolveProductImageUrl(product)}
+                        categoryEmoji={getProductCategoryEmoji(product.categoryName)}
                       />
                       <div className="min-w-0 flex-1">
                         <h3 className="line-clamp-1 text-xs font-bold text-[#07211D]">
@@ -1668,12 +1659,12 @@ export function QuickSaleWorkspace({
                   onClick={() => quickAddProductToCart(product)}
                   className="min-h-24 flex flex-col items-center justify-between gap-1 rounded-2xl border border-teal-900/[0.06] bg-surface p-2.5 text-center shadow-[0_4px_20px_rgba(10,56,50,0.04)] transition-all duration-100 ease-out hover:border-[#0A3832] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832] active:scale-[0.96] dark:border-white/10"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E6F2EE]/70 text-xl leading-none dark:bg-sandstone"
-                  >
-                    {getCategoryEmoji(product.categoryName)}
-                  </span>
+                  <ProductImageTile
+                    size="pos"
+                    name={product.name}
+                    imageUrl={resolveProductImageUrl(product)}
+                    categoryEmoji={getProductCategoryEmoji(product.categoryName)}
+                  />
                   <span className="line-clamp-2 text-xs font-semibold leading-snug text-[#07211D] dark:text-foreground">
                     {product.name}
                   </span>
@@ -1924,18 +1915,12 @@ export function QuickSaleWorkspace({
                           : "border-teal-900/[0.06] hover:border-teal-900/20 dark:border-white/10",
                     ].join(" ")}
                   >
-                    <div>
+                    <div className="flex items-start gap-3">
                       <ProductImageTile
+                        size="desktop"
                         name={product.name}
-                        categoryEmoji={getCategoryEmoji(product.categoryName)}
-                        badgeText={
-                          activeOffer
-                            ? `-${activeOffer.discount_percent}%`
-                            : hasNearExpiry
-                              ? "FEFO"
-                              : null
-                        }
-                        badgeTone={activeOffer ? "green" : "amber"}
+                        imageUrl={resolveProductImageUrl(product)}
+                        categoryEmoji={getProductCategoryEmoji(product.categoryName)}
                       />
                       <button
                         type="button"
@@ -1947,17 +1932,28 @@ export function QuickSaleWorkspace({
                           setErrorMessage(null);
                           resetDraftKey();
                         }}
-                        className="mt-2.5 w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832] disabled:cursor-not-allowed"
+                        className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832] disabled:cursor-not-allowed"
                       >
-                        <p className="truncate text-xs font-medium text-[#5E7E79]">
-                          {product.categoryName ?? product.base_unit_label} ·{" "}
-                          <span className="font-semibold text-[#0A3832]">
-                            {formatBaseQuantity(
-                              product.quantityAvailableBaseUnits,
-                              product.base_unit_label,
-                            )}
-                          </span>
-                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="truncate text-xs font-medium text-[#5E7E79]">
+                            {product.categoryName ?? product.base_unit_label} ·{" "}
+                            <span className="font-semibold text-[#0A3832]">
+                              {formatBaseQuantity(
+                                product.quantityAvailableBaseUnits,
+                                product.base_unit_label,
+                              )}
+                            </span>
+                          </p>
+                          {activeOffer ? (
+                            <Badge variant="forest" className="px-2 py-0 text-[10px]">
+                              -{activeOffer.discount_percent}%
+                            </Badge>
+                          ) : hasNearExpiry ? (
+                            <Badge variant="amber" className="px-2 py-0 text-[10px]">
+                              FEFO
+                            </Badge>
+                          ) : null}
+                        </div>
                         <h3 className="mt-0.5 line-clamp-2 text-sm sm:text-base font-bold leading-snug text-[#07211D] dark:text-foreground">
                           {product.name}
                         </h3>
@@ -2622,6 +2618,12 @@ export function QuickSaleWorkspace({
                             className="space-y-2 p-3"
                           >
                             <div className="flex items-center justify-between gap-2">
+                              <ProductImageTile
+                                size="drawer"
+                                name={product.name}
+                                imageUrl={resolveProductImageUrl(product)}
+                                categoryEmoji={getProductCategoryEmoji(product.categoryName)}
+                              />
                               <div className="min-w-0 flex-1">
                                 <p className="truncate text-sm font-bold text-[#07211D]">
                                   {product.name}
@@ -2881,13 +2883,21 @@ export function QuickSaleWorkspace({
                       }}
                       className="flex min-h-12 w-full items-center justify-between gap-2 px-3.5 py-2 text-left hover:bg-[#E6F2EE]/60 disabled:opacity-45"
                     >
-                      <div className="min-w-0">
-                        <span className="block truncate text-sm font-bold text-[#07211D]">
-                          {prod.name}
-                        </span>
-                        <span className="block text-[11px] text-[#4A6964]">
-                          {prod.barcode ? `Barcode: ${prod.barcode}` : prod.base_unit_label}
-                        </span>
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <ProductImageTile
+                          size="drawer"
+                          name={prod.name}
+                          imageUrl={resolveProductImageUrl(prod)}
+                          categoryEmoji={getProductCategoryEmoji(prod.categoryName)}
+                        />
+                        <div className="min-w-0">
+                          <span className="block truncate text-sm font-bold text-[#07211D]">
+                            {prod.name}
+                          </span>
+                          <span className="block text-[11px] text-[#4A6964]">
+                            {prod.barcode ? `Barcode: ${prod.barcode}` : prod.base_unit_label}
+                          </span>
+                        </div>
                       </div>
                       <span className="tabular-inr shrink-0 rounded-full bg-[#0A3832] px-3 py-1 text-xs font-bold text-white">
                         + {formatINR(prod.selling_price)}
