@@ -64,27 +64,31 @@ export function LanguageSwitcher({
       <div
         role="group"
         aria-label={label}
-        className="inline-flex flex-wrap items-center gap-1 rounded-full border border-black/[0.06] bg-sandstone p-1 dark:border-white/10"
+        className="inline-flex items-center gap-0.5 rounded-full border border-teal-900/10 bg-[#E6F2EE] p-0.5 dark:border-white/10"
       >
         {LANGUAGE_OPTIONS.map((option) => {
           const isActive = activeLanguage === option.code;
+          const shortCode =
+            option.code === "mr" ? "म" : option.code === "hi" ? "हि" : "EN";
           return (
             <button
               key={option.code}
               type="button"
               aria-pressed={isActive}
+              aria-label={option.nativeLabel}
               disabled={isPending}
               onClick={() => void handleSelect(option.code)}
               className={cn(
-                "min-h-8 rounded-full px-3 py-1 text-xs font-semibold transition-all duration-150 sm:text-sm",
-                option.code !== "en" && "font-devanagari font-normal",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron",
+                "min-h-9 min-w-9 rounded-full px-2.5 py-1 text-xs font-bold transition-all duration-100 active:scale-[0.96] sm:px-3 sm:text-sm",
+                option.code !== "en" && "font-devanagari",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832]",
                 isActive
-                  ? "bg-surface text-foreground shadow-xs"
-                  : "text-ink-secondary hover:bg-surface/60 hover:text-foreground",
+                  ? "bg-[#0A3832] text-white shadow-xs"
+                  : "text-[#0A3832]/80 hover:bg-white/70 hover:text-[#07211D]",
               )}
             >
-              {option.nativeLabel}
+              <span className="sm:hidden">{shortCode}</span>
+              <span className="hidden sm:inline">{option.nativeLabel}</span>
             </button>
           );
         })}

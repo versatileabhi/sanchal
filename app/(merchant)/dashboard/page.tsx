@@ -1,20 +1,12 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { DashboardLazyPanels } from "@/components/dashboard/dashboard-lazy-panels";
 import { DashboardVoiceHero } from "@/components/dashboard/dashboard-voice-hero";
+import { GallaOverviewStrip } from "@/components/dashboard/galla-overview-strip";
+import { QuickAccessGrid } from "@/components/dashboard/quick-access-grid";
 import { MerchantShell } from "@/components/layout/merchant-shell";
-import {
-  Alert,
-  Badge,
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui";
+import { Alert } from "@/components/ui";
 import { getCurrentMerchantContext } from "@/features/auth/service";
 import { listStoreCatalog } from "@/features/catalog/service";
 import {
@@ -22,18 +14,13 @@ import {
   listCounterSales,
 } from "@/features/counter-sales/service";
 import { listStoreClearanceOffers } from "@/features/health/expiry-rescue";
-import {
-  calculateStoreHealthScore,
-  getStoreHealthReport,
-} from "@/features/health/service";
-import { listStoreCustomers } from "@/features/khata/service";
+import { computeKhataSummary, listStoreCustomers } from "@/features/khata/service";
 import { createJudgeDemoSnapshot } from "@/lib/demo/judge-preset";
 import { isServerDemoRequested } from "@/lib/demo/server-mode";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { getRequestLanguage } from "@/lib/i18n/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { formatINR } from "@/lib/utils/currency";
 
 async function DashboardContent({
   searchParams,
@@ -47,10 +34,11 @@ async function DashboardContent({
   if (demoRequested) {
     const demo = createJudgeDemoSnapshot();
     const dict = getDictionary(fallbackLang);
-    const healthReport = calculateStoreHealthScore(demo.products, {
-      expiryWindowDays: 14,
-    });
     const totalSales = demo.sales.reduce((acc, s) => acc + s.grand_total, 0);
+    const totalKhataDue = demo.customers.reduce((acc, c) => {
+      const entries = demo.khataEntries.filter((e) => e.customer_id === c.id);
+      return acc + computeKhataSummary(entries).derivedBalance;
+    }, 0);
     const appBaseUrl =
       process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000";
 
@@ -63,36 +51,7 @@ async function DashboardContent({
         language={fallbackLang}
         activeRoute="dashboard"
       >
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-black/[0.05] bg-surface px-6 py-5 shadow-[0_4px_24px_rgba(0,0,0,0.03)]">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-xs text-ink-muted tabular-inr">
-                <span className="h-2 w-2 rounded-full bg-forest animate-gf-pulse" />
-                <span>Judge Demo Preset · Offline-First Ready</span>
-              </div>
-              <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                {demo.storeName}
-              </h1>
-              <p className="text-sm text-ink-secondary">
-                15 SKUs · 2 near-expiry FEFO batches · 3 Khata customers · 1 NEEDS_REVIEW bill
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Link
-                href="/purchases?demo=1"
-                className="inline-flex min-h-11 items-center justify-center rounded-full border border-zinc-200/90 bg-white px-5 py-2.5 text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-50"
-              >
-                {dict.nav.purchases}
-              </Link>
-              <Link
-                href="/quick-sale?demo=1"
-                className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#181A20] px-6 py-3 text-sm sm:text-base font-semibold text-white shadow-sm transition-all duration-150 hover:bg-[#111827]"
-              >
-                {dict.dashboard.quickSaleCta}
-              </Link>
-            </div>
-          </div>
-
+        <div className="flex flex-col gap-3.5 sm:gap-5">
           <DashboardVoiceHero
             storeId={demo.storeId}
             language={fallbackLang}
@@ -100,86 +59,22 @@ async function DashboardContent({
             initialCustomers={demo.customers}
           />
 
-          <div className="grid gap-4 md:grid-cols-12">
-            <Card className="md:col-span-5 border-border-strong">
-              <CardHeader>
-                <div className="flex items-center justify-between gap-2">
-                  <CardTitle>{dict.dashboard.recordedSalesLabel}</CardTitle>
-                  <Badge variant="forest" className="tabular-inr">
-                    {demo.sales.length} sales
-                  </Badge>
-                </div>
-                <CardDescription>Judge Demo local ledger</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="tabular-inr font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-foreground">
-                  {formatINR(totalSales)}
-                </div>
-                <p className="text-xs leading-relaxed text-ink-muted">
-                  {dict.dashboard.dataCoverageNote}
-                </p>
-              </CardContent>
-            </Card>
+          <GallaOverviewStrip
+            storeId={demo.storeId}
+            initialSalesTotal={totalSales}
+            initialBillCount={demo.sales.length}
+            initialKhataDue={totalKhataDue}
+            initialSales={demo.sales}
+            initialCustomers={demo.customers}
+            initialKhataEntries={demo.khataEntries}
+          />
 
-            <Card className="md:col-span-4">
-              <CardHeader>
-                <div className="flex items-center justify-between gap-2">
-                  <CardTitle>{dict.insights.overallTitle}</CardTitle>
-                  <Badge
-                    variant={
-                      healthReport.status === "COMPLETE"
-                        ? "forest"
-                        : healthReport.status === "PROVISIONAL"
-                          ? "amber"
-                          : "neutral"
-                    }
-                  >
-                    {healthReport.status}
-                  </Badge>
-                </div>
-                <CardDescription className="tabular-inr">
-                  {healthReport.stockReadiness.lowStockItems.length} low-stock ·{" "}
-                  {healthReport.expiryExposure.nearExpiryBatches.length} near-expiry
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="tabular-inr font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-foreground">
-                  {healthReport.overallScore !== null
-                    ? `${healthReport.overallScore}/100`
-                    : "—"}
-                </div>
-                <Link
-                  href="/insights?demo=1"
-                  className="inline-flex text-xs font-semibold text-saffron-ink hover:underline"
-                >
-                  Open {dict.nav.insights} &amp; {dict.insights.saathiTitle} →
-                </Link>
-              </CardContent>
-            </Card>
-
-            <Card className="md:col-span-3">
-              <CardHeader>
-                <CardTitle>Demo Workspace</CardTitle>
-                <CardDescription className="font-mono text-xs">
-                  /{demo.storeSlug}
-                </CardDescription>
-              </CardHeader>
-              <CardFooter className="gap-2">
-                <Link
-                  href="/khata?demo=1"
-                  className="inline-flex min-h-10 flex-1 items-center justify-center rounded-full border border-zinc-200/90 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-900 hover:bg-zinc-50"
-                >
-                  {dict.nav.khata}
-                </Link>
-                <Link
-                  href="/inventory?demo=1"
-                  className="inline-flex min-h-10 flex-1 items-center justify-center rounded-full border border-zinc-200/90 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-900 hover:bg-zinc-50"
-                >
-                  {dict.nav.inventory}
-                </Link>
-              </CardFooter>
-            </Card>
-          </div>
+          <QuickAccessGrid
+            storeId={demo.storeId}
+            language={fallbackLang}
+            products={demo.products}
+            customers={demo.customers}
+          />
 
           <DashboardLazyPanels
             sales={demo.sales}
@@ -230,23 +125,17 @@ async function DashboardContent({
   const [
     salesSummary,
     recentSales,
-    healthReport,
     { products },
     clearanceOffers,
     customers,
   ] = await Promise.all([
     getTodayRecordedSalesSummary(supabase, store.id),
     listCounterSales(supabase, store.id, { limit: 40 }),
-    getStoreHealthReport(supabase, store.id, { expiryWindowDays: 14 }),
     listStoreCatalog(supabase, store.id),
     listStoreClearanceOffers(supabase, store.id),
     listStoreCustomers(supabase, store.id),
   ]);
 
-  const lastUpdatedText = new Date(salesSummary.lastUpdatedIso).toLocaleString(
-    "en-IN",
-    { timeZone: "Asia/Kolkata" },
-  );
   const appBaseUrl =
     process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000";
   const canEditSettings = role === "OWNER" || role === "MANAGER";
@@ -264,38 +153,7 @@ async function DashboardContent({
         billCount: salesSummary.saleCount,
       }}
     >
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-black/[0.05] bg-surface px-6 py-5 shadow-[0_4px_24px_rgba(0,0,0,0.03)]">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs text-ink-muted tabular-inr">
-              <span className="h-2 w-2 rounded-full bg-forest animate-gf-pulse" />
-              <span>
-                {dict.dashboard.lastUpdatedLabel}: {lastUpdatedText}
-              </span>
-            </div>
-            <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              {store.name}
-            </h1>
-            <p className="text-sm text-ink-secondary">
-              {dict.dashboard.sliceNoteBody}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Link
-              href="/purchases"
-              className="inline-flex min-h-11 items-center justify-center rounded-full border border-zinc-200/90 bg-white px-5 py-2.5 text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fresh"
-            >
-              {dict.nav.purchases}
-            </Link>
-            <Link
-              href="/quick-sale"
-              className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#181A20] px-6 py-3 text-sm sm:text-base font-semibold text-white shadow-sm transition-all duration-150 hover:bg-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900"
-            >
-              {dict.dashboard.quickSaleCta}
-            </Link>
-          </div>
-        </div>
-
+      <div className="flex flex-col gap-3.5 sm:gap-5">
         <DashboardVoiceHero
           storeId={store.id}
           language={language}
@@ -303,119 +161,21 @@ async function DashboardContent({
           initialCustomers={customers}
         />
 
-        <div className="grid gap-4 md:grid-cols-12">
-          <Card className="md:col-span-5 border-border-strong">
-            <CardHeader>
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle>{dict.dashboard.recordedSalesLabel}</CardTitle>
-                <Badge variant="forest" className="tabular-inr">
-                  {salesSummary.saleCount} sales
-                </Badge>
-              </div>
-              <CardDescription className="tabular-inr">
-                {dict.dashboard.recordedSalesWindowLabel}:{" "}
-                {salesSummary.dateWindowLabel}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="tabular-inr font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-foreground">
-                {formatINR(salesSummary.totalAmount)}
-              </div>
-              {salesSummary.upiAwaitingVerificationCount > 0 ? (
-                <p className="rounded-none border border-amber-status/30 bg-amber-soft px-3 py-2 text-xs font-medium text-amber-ink tabular-inr">
-                  {salesSummary.upiAwaitingVerificationCount} UPI sale(s)
-                  awaiting provider verification.
-                </p>
-              ) : null}
-              <p className="text-xs leading-relaxed text-ink-muted">
-                {dict.dashboard.dataCoverageNote}
-              </p>
-            </CardContent>
-          </Card>
+        <GallaOverviewStrip
+          storeId={store.id}
+          initialSalesTotal={salesSummary.totalAmount}
+          initialBillCount={salesSummary.saleCount}
+          initialKhataDue={0}
+          initialSales={recentSales}
+          initialCustomers={customers}
+        />
 
-          <Card className="md:col-span-4">
-            <CardHeader>
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle>{dict.insights.overallTitle}</CardTitle>
-                <Badge
-                  variant={
-                    healthReport.status === "COMPLETE"
-                      ? "forest"
-                      : healthReport.status === "PROVISIONAL"
-                        ? "amber"
-                        : "neutral"
-                  }
-                >
-                  {healthReport.status}
-                </Badge>
-              </div>
-              <CardDescription className="tabular-inr">
-                {healthReport.stockReadiness.lowStockItems.length} low-stock ·{" "}
-                {healthReport.expiryExposure.nearExpiryBatches.length} near-expiry
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="tabular-inr font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-foreground">
-                {healthReport.overallScore !== null
-                  ? `${healthReport.overallScore}/100`
-                  : "—"}
-              </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-none bg-sandstone">
-                <div
-                  className="h-full rounded-none bg-forest transition-all duration-300"
-                  style={{
-                    width: `${Math.max(0, Math.min(100, healthReport.overallScore ?? 0))}%`,
-                  }}
-                />
-              </div>
-              <Link
-                href="/insights"
-                className="inline-flex text-xs font-semibold text-saffron-ink hover:underline"
-              >
-                Open {dict.nav.insights} &amp; {dict.insights.saathiTitle} →
-              </Link>
-            </CardContent>
-          </Card>
-
-          <Card className="md:col-span-3">
-            <CardHeader>
-              <CardTitle>{dict.onboarding.title}</CardTitle>
-              <CardDescription className="font-mono text-xs">
-                /{store.slug}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="divide-y divide-border-warm text-xs">
-              <div className="flex items-baseline justify-between gap-2 py-2 first:pt-0">
-                <span className="text-ink-muted">
-                  {dict.onboarding.ownerNameLabel}
-                </span>
-                <span className="font-semibold text-foreground truncate">
-                  {context.profile?.display_name ?? context.user.email}
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between gap-2 py-2">
-                <span className="text-ink-muted">Currency</span>
-                <span className="tabular-inr font-semibold text-foreground">
-                  {store.currency} · IST
-                </span>
-              </div>
-            </CardContent>
-            <CardFooter className="gap-2">
-              <Link
-                href="/khata"
-                className="inline-flex min-h-10 flex-1 items-center justify-center rounded-full border border-zinc-200/90 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-900 hover:bg-zinc-50"
-              >
-                {dict.nav.khata}
-              </Link>
-              <Link
-                href="/inventory"
-                className="inline-flex min-h-10 flex-1 items-center justify-center rounded-full border border-zinc-200/90 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-900 hover:bg-zinc-50"
-              >
-                {dict.nav.inventory}
-              </Link>
-            </CardFooter>
-          </Card>
-        </div>
+        <QuickAccessGrid
+          storeId={store.id}
+          language={language}
+          products={products}
+          customers={customers}
+        />
 
         <DashboardLazyPanels
           sales={recentSales}

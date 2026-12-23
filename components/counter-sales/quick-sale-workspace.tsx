@@ -1252,16 +1252,16 @@ export function QuickSaleWorkspace({
 
       {/* Frequently Sold 1-Tap Grid */}
       {recentProducts.length > 0 ? (
-        <section aria-label={dict.mobileUx.frequentlySoldTitle} className="space-y-3">
+        <section aria-label={dict.mobileUx.frequentlySoldTitle} className="animate-enter-1 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-foreground">
+            <h2 className="font-[family-name:var(--font-display)] text-base sm:text-lg font-bold text-[#07211D] dark:text-foreground">
               {dict.mobileUx.frequentlySoldTitle}
             </h2>
-            <span className="rounded-full bg-[#EDF7D9] px-3 py-1 text-xs font-semibold text-[#3B6607]">
+            <span className="rounded-full border border-[#C2E0D7] bg-[#E6F2EE] px-3 py-0.5 text-xs font-semibold text-[#0A3832]">
               1-tap add
             </span>
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-2.5">
             {recentProducts.map((product) => {
               const activeOffer = activeOfferByProductId.get(product.id);
               const unitPrice = activeOffer
@@ -1272,18 +1272,18 @@ export function QuickSaleWorkspace({
                   key={product.id}
                   type="button"
                   onClick={() => quickAddProductToCart(product)}
-                  className="min-h-28 flex flex-col items-center justify-between gap-1.5 rounded-3xl border border-black/[0.05] bg-surface p-3 text-center shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all hover:border-[#88C62A] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fresh active:scale-[0.97] dark:border-white/10"
+                  className="min-h-24 flex flex-col items-center justify-between gap-1 rounded-2xl border border-teal-900/[0.06] bg-surface p-2.5 text-center shadow-[0_4px_20px_rgba(10,56,50,0.04)] transition-all duration-100 ease-out hover:border-[#0A3832] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832] active:scale-[0.96] dark:border-white/10"
                 >
                   <span
                     aria-hidden="true"
-                    className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F2F4F7] text-2xl leading-none dark:bg-sandstone"
+                    className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E6F2EE]/70 text-xl leading-none dark:bg-sandstone"
                   >
                     {getCategoryEmoji(product.categoryName)}
                   </span>
-                  <span className="line-clamp-2 text-xs sm:text-sm font-semibold leading-snug text-foreground">
+                  <span className="line-clamp-2 text-xs font-semibold leading-snug text-[#07211D] dark:text-foreground">
                     {product.name}
                   </span>
-                  <span className="tabular-inr text-base sm:text-lg font-bold text-zinc-900 dark:text-foreground">
+                  <span className="tabular-inr text-sm sm:text-base font-extrabold text-[#0A3832] dark:text-foreground">
                     {formatINR(unitPrice)}
                   </span>
                 </button>
@@ -1487,8 +1487,8 @@ export function QuickSaleWorkspace({
                       onClick={() => setSelectedCategory(cat)}
                       className={
                         isActive
-                          ? "min-h-10 shrink-0 rounded-full bg-[#181A20] px-4 py-2 text-xs font-semibold text-white shadow-sm"
-                          : "min-h-10 shrink-0 rounded-full border border-zinc-200/90 bg-white px-4 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-50 dark:border-white/15 dark:bg-surface dark:text-ink-secondary"
+                          ? "min-h-11 shrink-0 rounded-full bg-[#0A3832] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-transform active:scale-[0.96]"
+                          : "min-h-11 shrink-0 rounded-full border border-teal-900/15 bg-white px-4 py-2 text-xs font-medium text-[#4A6964] transition-transform hover:bg-[#EDF7F4] active:scale-[0.96] dark:border-white/15 dark:bg-surface dark:text-ink-secondary"
                       }
                     >
                       {cat}
@@ -1499,7 +1499,7 @@ export function QuickSaleWorkspace({
             </div>
 
             {/* Modern 2-Column E-Commerce Product Card Grid */}
-            <div className="grid max-h-[34rem] grid-cols-2 gap-3.5 overflow-y-auto pr-1">
+            <div className="grid max-h-[34rem] grid-cols-2 gap-3 overflow-y-auto pr-1">
               {visibleProducts.map((product) => {
                 const isSelected = product.id === selectedProductId;
                 const outOfStock = product.quantityAvailableBaseUnits <= 0;
@@ -1522,12 +1522,12 @@ export function QuickSaleWorkspace({
                   <div
                     key={product.id}
                     className={[
-                      "flex flex-col justify-between rounded-3xl border bg-surface p-3 text-left shadow-[0_4px_20px_rgba(0,0,0,0.02)] transition-all duration-150",
+                      "flex flex-col justify-between rounded-2xl border bg-surface p-3 text-left shadow-[0_4px_20px_rgba(10,56,50,0.04)] transition-all duration-150",
                       outOfStock
-                        ? "border-zinc-100 opacity-50"
+                        ? "border-teal-900/5 opacity-50"
                         : isSelected
-                          ? "border-[#88C62A] ring-2 ring-[#88C62A]/35"
-                          : "border-black/[0.05] hover:border-zinc-300 dark:border-white/10",
+                          ? "border-[#0A3832] ring-2 ring-[#0A3832]/25"
+                          : "border-teal-900/[0.06] hover:border-teal-900/20 dark:border-white/10",
                     ].join(" ")}
                   >
                     <div>
@@ -1553,18 +1553,18 @@ export function QuickSaleWorkspace({
                           setErrorMessage(null);
                           resetDraftKey();
                         }}
-                        className="mt-2.5 w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fresh disabled:cursor-not-allowed"
+                        className="mt-2.5 w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832] disabled:cursor-not-allowed"
                       >
-                        <p className="truncate text-xs font-medium text-zinc-400">
+                        <p className="truncate text-xs font-medium text-[#5E7E79]">
                           {product.categoryName ?? product.base_unit_label} ·{" "}
-                          <span className="text-forest">
+                          <span className="font-semibold text-[#0A3832]">
                             {formatBaseQuantity(
                               product.quantityAvailableBaseUnits,
                               product.base_unit_label,
                             )}
                           </span>
                         </p>
-                        <h3 className="mt-0.5 line-clamp-2 text-sm sm:text-base font-semibold leading-snug text-foreground">
+                        <h3 className="mt-0.5 line-clamp-2 text-sm sm:text-base font-bold leading-snug text-[#07211D] dark:text-foreground">
                           {product.name}
                         </h3>
                       </button>
@@ -1577,7 +1577,7 @@ export function QuickSaleWorkspace({
                             {formatINR(product.selling_price)}
                           </span>
                         ) : null}
-                        <span className="text-base sm:text-lg font-bold text-foreground">
+                        <span className="text-base sm:text-lg font-extrabold text-[#07211D] dark:text-foreground">
                           {formatINR(unitPrice)}
                         </span>
                       </div>
@@ -1587,7 +1587,7 @@ export function QuickSaleWorkspace({
                         disabled={outOfStock}
                         aria-label={`Add ${product.name} to bill`}
                         onClick={() => quickAddProductToCart(product)}
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#88C62A] text-xl font-bold text-zinc-900 shadow-xs transition-transform hover:bg-[#74B816] active:scale-95 disabled:opacity-40"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0A3832] text-xl font-bold text-white shadow-xs transition-all duration-100 ease-out hover:bg-[#062E28] active:scale-[0.96] disabled:opacity-40"
                       >
                         +
                       </button>
@@ -2095,7 +2095,7 @@ export function QuickSaleWorkspace({
         onMouseEnter={() => {
           void import("@/components/voice-checkout/voice-checkout-sheet");
         }}
-        className="fixed right-4 bottom-40 md:bottom-24 md:right-6 z-30 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#181A20] px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-xl transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fresh"
+        className="fixed right-4 bottom-40 md:bottom-24 md:right-6 z-30 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#0A3832] px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-xl transition-transform duration-100 ease-out hover:scale-105 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6F2EE]"
       >
         <span aria-hidden="true">🎙️</span>
         <span>Bol Ke Bill</span>
@@ -2106,9 +2106,9 @@ export function QuickSaleWorkspace({
         data-testid="sticky-checkout-footer"
         className="fixed right-4 bottom-20 left-4 z-30 mx-auto max-w-lg md:sticky md:bottom-4"
       >
-        <div className="flex items-center justify-between gap-3 rounded-full bg-[#181A20] p-2.5 pl-5 text-white shadow-2xl">
+        <div className="flex items-center justify-between gap-3 rounded-full border border-white/10 bg-[#0A2E28] p-2.5 pl-5 text-white shadow-2xl">
           <div className="min-w-0">
-            <span className="block text-[11px] font-medium text-zinc-400">
+            <span className="block text-[11px] font-medium text-[#8FB8B0]">
               {resolvedBillTotals.lines.length} item(s) · {paymentMode}
             </span>
             <span className="tabular-inr block truncate text-base sm:text-lg font-extrabold text-white">
@@ -2123,7 +2123,7 @@ export function QuickSaleWorkspace({
               resolvedBillTotals.lines.length === 0 ||
               (paymentMode === "KHATA" && !selectedCustomerId)
             }
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#88C62A] px-5 py-2.5 text-sm font-bold text-[#111827] shadow-md transition-all hover:bg-[#74B816] active:scale-[0.98] disabled:bg-zinc-700 disabled:text-zinc-400"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#E6F2EE] px-5 py-2.5 text-sm font-bold text-[#0A3832] shadow-md transition-all duration-100 ease-out hover:bg-white active:scale-[0.96] disabled:bg-white/15 disabled:text-white/40"
           >
             <span>
               {isSubmitting

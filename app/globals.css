@@ -2,55 +2,55 @@
 
 :root,
 html[data-theme="light"] {
-  /* Soft porcelain lifestyle/commerce light canvas + fresh green & deep ink accents */
-  --surface-cream: #f8f9fa;
-  --surface-sidebar: #0d1b2a;
-  --surface-sidebar-card: #14263b;
+  /* Deep Teal & Mint Luxury FinTech palette */
+  --surface-cream: #f2f7f5;
+  --surface-sidebar: #062e28;
+  --surface-sidebar-card: #0a3832;
   --surface-card: #ffffff;
-  --surface-sandstone: #f1f3f5;
-  --surface-sandstone-deep: #e4e7ec;
+  --surface-sandstone: #e6f2ee;
+  --surface-sandstone-deep: #d2e7e0;
   --surface-input: #ffffff;
 
-  /* Deep slate-navy sidebar tokens */
+  /* Deep slate-teal sidebar tokens */
   --sidebar-ink: #f8fafc;
-  --sidebar-ink-secondary: #cbd5e1;
-  --sidebar-ink-muted: #94a3b8;
+  --sidebar-ink-secondary: #cde4dd;
+  --sidebar-ink-muted: #8fb8b0;
   --sidebar-border: rgba(255, 255, 255, 0.12);
-  --sidebar-active-bg: linear-gradient(90deg, rgba(136, 198, 42, 0.25), rgba(30, 142, 62, 0.14));
-  --sidebar-active-border: rgba(136, 198, 42, 0.48);
+  --sidebar-active-bg: linear-gradient(90deg, rgba(230, 242, 238, 0.22), rgba(13, 78, 68, 0.35));
+  --sidebar-active-border: rgba(194, 224, 215, 0.45);
 
-  /* High-contrast porcelain ink & soft ambient geometry */
-  --ink-primary: #181a20;
-  --ink-secondary: #525866;
-  --ink-muted: #71717a;
-  --border-warm: rgba(15, 23, 42, 0.08);
-  --border-strong: rgba(15, 23, 42, 0.14);
-  --card-shadow: 0 4px 24px rgba(0, 0, 0, 0.03);
+  /* High-contrast slate-teal ink & crisp teal borders */
+  --ink-primary: #07211d;
+  --ink-secondary: #4a6964;
+  --ink-muted: #5e7e79;
+  --border-warm: rgba(19, 78, 74, 0.08);
+  --border-strong: rgba(19, 78, 74, 0.16);
+  --card-shadow: 0 4px 20px rgba(10, 56, 50, 0.04);
 
-  /* Primary deep-ink / brand accents + Fresh Green (#88C62A / #1E8E3E) */
-  --accent-saffron: #1a73e8;
-  --accent-saffron-hover: #1557b0;
+  /* Deep Teal Primary & Soft Mint accents */
+  --accent-saffron: #0a3832;
+  --accent-saffron-hover: #062e28;
   --accent-saffron-soft: #e0e7ff;
   --accent-saffron-ink: #3730a3;
 
-  --accent-forest: #1e8e3e;
-  --accent-forest-hover: #137333;
-  --accent-forest-soft: #edf7d9;
-  --accent-forest-ink: #3b6607;
+  --accent-forest: #0a3832;
+  --accent-forest-hover: #062e28;
+  --accent-forest-soft: #e6f2ee;
+  --accent-forest-ink: #0a3832;
 
-  --accent-fresh: #88c62a;
-  --accent-fresh-hover: #74b816;
-  --accent-fresh-soft: #eaf5d6;
+  --accent-fresh: #0d5c50;
+  --accent-fresh-hover: #0a3832;
+  --accent-fresh-soft: #edf7f4;
 
-  --status-amber: #b45309;
+  --status-amber: #d97706;
   --status-amber-soft: #fef3c7;
   --status-amber-ink: #92400e;
   --status-danger: #d93025;
   --status-danger-soft: #fee2e2;
   --status-danger-ink: #b3261e;
 
-  --chart-grid: rgba(15, 23, 42, 0.06);
-  --chart-crosshair: rgba(26, 115, 232, 0.35);
+  --chart-grid: rgba(10, 56, 50, 0.07);
+  --chart-crosshair: rgba(13, 92, 80, 0.35);
 
   /* Font stacks: Plus Jakarta Sans for UI/numbers, Tiro Devanagari for mr/hi */
   --font-latin-sans: var(--font-jakarta), "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
@@ -181,10 +181,10 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Soft porcelain UI supports smooth rounded-3xl cards & pill capsules natively */
+/* Deep Teal floating dock elevation */
 .mobile-bottom-tabbar {
   border-radius: 9999px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 12px 32px rgba(6, 46, 40, 0.24);
 }
 
 :lang(mr),
@@ -204,13 +204,13 @@ div[lang="hi"] main {
   font-size: calc(1em + 2px);
 }
 
-/* Subtle fresh matcha-green & emerald telemetry accent bar */
+/* Deep Teal & Mint telemetry accent bar */
 .bg-awning-stripe {
   background-image: linear-gradient(
     90deg,
-    #88c62a 0%,
-    rgba(136, 198, 42, 0.3) 50%,
-    #1e8e3e 100%
+    #062e28 0%,
+    #0a3832 50%,
+    #0d5c50 100%
   );
 }
 
@@ -255,6 +255,17 @@ html[data-theme="dark"] .brand-logo-dark {
   }
 }
 
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes gf-pulse-dot {
   0%,
   100% {
@@ -271,12 +282,32 @@ html[data-theme="dark"] .brand-logo-dark {
   animation: gf-fade-up 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.animate-enter-1 {
+  animation: fadeInUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-enter-2 {
+  animation: fadeInUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
+}
+
+.animate-enter-3 {
+  animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+
+.animate-enter-4 {
+  animation: fadeInUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+}
+
 .animate-gf-pulse {
   animation: gf-pulse-dot 2.2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-gf-enter,
+  .animate-enter-1,
+  .animate-enter-2,
+  .animate-enter-3,
+  .animate-enter-4,
   .animate-gf-pulse {
     animation: none;
   }

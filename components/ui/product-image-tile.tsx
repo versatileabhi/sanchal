@@ -28,7 +28,7 @@ export function ProductImageTile({
   return (
     <div
       className={cn(
-        "group relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl bg-[#F2F4F7] dark:bg-sandstone",
+        "group relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl border border-teal-900/[0.04] bg-[#E6F2EE]/50 dark:bg-sandstone",
         className,
       )}
     >
@@ -42,11 +42,11 @@ export function ProductImageTile({
           className="object-contain p-3 transition-transform duration-300 group-hover:scale-105"
         />
       ) : (
-        <div className="flex flex-col items-center justify-center gap-1.5 p-3 text-center text-zinc-400">
+        <div className="flex flex-col items-center justify-center gap-1.5 p-3 text-center text-[#5E7E79]">
           <span aria-hidden="true" className="text-4xl leading-none">
             {categoryEmoji}
           </span>
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400/85">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5E7E79]/85">
             Photo Slot
           </span>
         </div>
@@ -57,10 +57,10 @@ export function ProductImageTile({
           className={cn(
             "absolute top-2 left-2 rounded-full px-2.5 py-0.5 text-[10px] font-bold shadow-2xs",
             badgeTone === "green"
-              ? "bg-[#EDF7D9] text-[#3B6607]"
+              ? "border border-[#C2E0D7] bg-[#E6F2EE] text-[#0A3832]"
               : badgeTone === "amber"
-                ? "bg-[#FEF3C7] text-[#92400E]"
-                : "bg-[#181A20] text-white",
+                ? "border border-[#FDE68A] bg-[#FEF3C7] text-[#92400E]"
+                : "bg-[#0A3832] text-white",
           )}
         >
           {badgeText}

@@ -47,41 +47,41 @@ export function MerchantHeader({
   ];
 
   return (
-    <header className="border-b border-black/[0.05] bg-white/90 backdrop-blur-md dark:border-white/[0.08] dark:bg-surface">
+    <header className="border-b border-teal-900/[0.06] bg-white/95 backdrop-blur-md dark:border-white/[0.08] dark:bg-surface">
       <div>
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-1.5 sm:px-6">
+          <div className="flex items-center gap-2.5 min-w-0">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fresh"
+              className="inline-flex items-center gap-2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832]"
             >
-              <Logo size={34} className="h-8 w-8 shrink-0 object-contain" />
-              <BrandLogo variant="compact" />
+              <span className="flex h-11 w-11 items-center justify-center rounded-full border border-[#C2E0D7] bg-[#E6F2EE]/70">
+                <Logo size={28} className="h-7 w-7 shrink-0 object-contain" />
+              </span>
+              <span className="hidden sm:inline-flex">
+                <BrandLogo variant="compact" />
+              </span>
             </Link>
-            <div className="hidden h-6 w-px bg-border-warm sm:block" />
-            <div className="flex items-center gap-2">
+            <div className="hidden h-5 w-px bg-teal-900/10 sm:block" />
+            <div className="flex items-center gap-2 min-w-0">
               <UserAvatar name={storeName} size="sm" />
-              <div className="flex items-baseline gap-2">
-                <span className="text-xs text-ink-muted">
-                  {dict.dashboard.activeStoreLabel}
-                </span>
-                {/* Store name remains untranslated per Blueprint Section 14.3 */}
-                <span className="font-[family-name:var(--font-display)] text-sm font-semibold text-foreground sm:text-base">
-                  {storeName}
-                </span>
-              </div>
+              <span className="truncate font-[family-name:var(--font-display)] text-sm font-bold text-[#07211D] sm:text-base dark:text-foreground">
+                {storeName}
+              </span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             {storeId ? (
-              <SaathiDrawer
-                storeId={storeId}
-                language={language}
-                mode="drawer"
-              />
+              <div className="hidden sm:block">
+                <SaathiDrawer
+                  storeId={storeId}
+                  language={language}
+                  mode="drawer"
+                />
+              </div>
             ) : null}
-            <Badge variant="forest">
+            <Badge variant="forest" className="hidden md:inline-flex">
               {dict.dashboard.roleLabel}: {role}
             </Badge>
             <LanguageSwitcher

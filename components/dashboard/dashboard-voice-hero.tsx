@@ -80,60 +80,40 @@ export function DashboardVoiceHero({
 
   return (
     <>
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#A3D139] via-[#88C62A] to-[#74B816] p-6 text-zinc-900 shadow-[0_8px_30px_rgba(136,198,42,0.22)]">
-        <div className="flex items-center justify-between gap-4">
-          <div className="space-y-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/20 px-3 py-1 text-xs font-semibold text-white backdrop-blur-xs">
+      <div className="animate-enter-1 relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#062E28] via-[#0A3832] to-[#0D4E44] p-4 text-white shadow-[0_8px_28px_rgba(6,46,40,0.2)]">
+        {/* Subtle ambient glow behind hero banner */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-10 -right-10 h-36 w-36 rounded-full bg-[#34D399]/15 blur-2xl"
+        />
+
+        <div className="relative flex items-center justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#E6F2EE] backdrop-blur-xs">
               <span aria-hidden="true">🎙️</span>
-              <span>Voice Billing · {dict.mobileUx.bolHeroTitle}</span>
+              <span>Active Counter</span>
             </span>
-            <div className="space-y-1">
-              <h2 className="font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900 leading-tight">
-                Create Bill in Seconds using Voice
-              </h2>
-              <p className="devanagari-plus2 text-sm font-medium text-zinc-900/85">
-                {dict.mobileUx.bolHeroSubtitle}
-              </p>
-            </div>
-            <div className="pt-1">
-              <button
-                type="button"
-                onClick={() => setVoiceOpen(true)}
-                onMouseEnter={() => {
-                  void import("@/components/voice-checkout/voice-checkout-sheet");
-                }}
-                onFocus={() => {
-                  void import("@/components/voice-checkout/voice-checkout-sheet");
-                }}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#181A20] px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-transform hover:bg-[#111827] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2"
-              >
-                <span>Start Voice Bill</span>
-                <span aria-hidden="true">↗</span>
-              </button>
-            </div>
+            <h2 className="font-[family-name:var(--font-display)] text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
+              {dict.mobileUx.bolHeroTitle}
+            </h2>
+            <p className="truncate text-xs sm:text-sm text-[#CDE4DD]">
+              Speak items in Marathi, Hindi, English
+            </p>
           </div>
 
           <button
             type="button"
-            aria-label="Open Bol Ke Bill Voice Checkout"
+            aria-label="Start Voice Bill"
             onClick={() => setVoiceOpen(true)}
-            className="hidden sm:flex h-24 w-24 shrink-0 items-center justify-center rounded-full border border-white/40 bg-white/30 text-zinc-900 shadow-inner backdrop-blur-xs transition-transform hover:scale-105 active:scale-95"
+            onMouseEnter={() => {
+              void import("@/components/voice-checkout/voice-checkout-sheet");
+            }}
+            onFocus={() => {
+              void import("@/components/voice-checkout/voice-checkout-sheet");
+            }}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-lg font-bold text-[#0A3832] shadow-md transition-all duration-100 ease-out hover:scale-105 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6F2EE]"
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              className="h-10 w-10"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="9" y="2" width="6" height="12" rx="3" />
-              <path d="M5 10a7 7 0 0 0 14 0" />
-              <line x1="12" y1="19" x2="12" y2="22" />
-              <line x1="8" y1="22" x2="16" y2="22" />
-            </svg>
+            <span aria-hidden="true">→</span>
           </button>
         </div>
       </div>

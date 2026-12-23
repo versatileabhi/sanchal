@@ -13,11 +13,11 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const badgeClasses: Record<BadgeVariant, string> = {
-  neutral: "bg-sandstone text-ink-secondary",
-  saffron: "bg-saffron-soft text-saffron-ink",
-  forest: "bg-forest-soft text-forest-ink",
-  amber: "bg-amber-soft text-amber-ink",
-  danger: "bg-danger-soft text-danger-ink",
+  neutral: "bg-[#EDF7F4] text-[#4A6964] border border-[#C2E0D7]/60",
+  saffron: "bg-[#E0E7FF] text-[#3730A3] border border-[#C7D2FE]",
+  forest: "bg-[#E6F2EE] text-[#0A3832] border border-[#C2E0D7]",
+  amber: "bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]",
+  danger: "bg-[#FEE2E2] text-[#B3261E] border border-[#FECACA]",
 };
 
 export function Badge({
