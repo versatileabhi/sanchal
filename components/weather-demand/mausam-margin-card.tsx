@@ -7,7 +7,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui";
@@ -208,10 +207,7 @@ export function MausamMarginCard({
     <Card className="border-black/[0.05]">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <CardTitle>{dict.mausamMargin.title}</CardTitle>
-            <CardDescription>{dict.mausamMargin.subtitle}</CardDescription>
-          </div>
+          <CardTitle>{dict.mausamMargin.title}</CardTitle>
           {analysis ? (
             <Badge
               variant={

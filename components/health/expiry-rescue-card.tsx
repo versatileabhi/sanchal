@@ -8,7 +8,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui";
@@ -199,10 +198,7 @@ export function ExpiryRescueCard({
     <Card className="border-black/[0.05]">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <CardTitle>{dict.expiryRescue.title}</CardTitle>
-            <CardDescription>{dict.expiryRescue.subtitle}</CardDescription>
-          </div>
+          <CardTitle>{dict.expiryRescue.title}</CardTitle>
           <Badge
             variant={plan.affectedBatchCount > 0 ? "amber" : "forest"}
             className="tabular-inr"

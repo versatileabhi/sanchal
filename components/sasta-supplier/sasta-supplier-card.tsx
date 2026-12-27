@@ -8,7 +8,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui";
@@ -188,10 +187,7 @@ export function SastaSupplierCard({
     <Card className="border-black/[0.05]">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <CardTitle>{dict.sastaSupplier.title}</CardTitle>
-            <CardDescription>{dict.sastaSupplier.subtitle}</CardDescription>
-          </div>
+          <CardTitle>{dict.sastaSupplier.title}</CardTitle>
           {report ? (
             <Badge
               variant={
