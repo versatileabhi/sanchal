@@ -236,7 +236,8 @@ export function DashboardLazyPanels({
     icon: string;
     title: string;
     badge: string;
-    badgeTone: "forest" | "amber" | "saffron";
+    badgeTone: "forest" | "amber" | "danger";
+    tintClass: string;
     summary: string;
   }> = [
     {
@@ -245,6 +246,7 @@ export function DashboardLazyPanels({
       title: "Mausam Margin",
       badge: radarSummaries.mausamBadge,
       badgeTone: "amber",
+      tintClass: "surface-tint-amber",
       summary: radarSummaries.mausamHeadline,
     },
     {
@@ -253,6 +255,7 @@ export function DashboardLazyPanels({
       title: "Sasta Supplier",
       badge: radarSummaries.sastaBadge,
       badgeTone: "forest",
+      tintClass: "surface-tint-mint",
       summary: radarSummaries.sastaHeadline,
     },
     {
@@ -260,7 +263,8 @@ export function DashboardLazyPanels({
       icon: "🟠",
       title: "Expiry Rescue",
       badge: `${expiryPlan.affectedBatchCount} batch(es)`,
-      badgeTone: expiryPlan.affectedBatchCount > 0 ? "amber" : "forest",
+      badgeTone: expiryPlan.affectedBatchCount > 0 ? "danger" : "forest",
+      tintClass: "surface-tint-coral",
       summary:
         expiryPlan.affectedBatchCount > 0
           ? `${formatINR(expiryPlan.totalCostAtRiskInr)} at risk · Clear before expiry`
@@ -269,29 +273,53 @@ export function DashboardLazyPanels({
   ];
 
   return (
-    <section aria-label="Smart Radar" className="animate-enter-4 space-y-1.5">
-      <div className="flex items-center justify-between px-0.5">
-        <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#4A6964]">
-          Smart Radar
-        </h2>
-        <div className="flex items-center gap-1.5">
-          {slides.map((s, idx) => (
-            <button
-              key={s.key}
-              type="button"
-              aria-label={`Show ${s.title}`}
-              onClick={() => scrollToSlide(idx)}
-              className={`h-2 rounded-full transition-all ${
-                activeSlide === idx
-                  ? "w-5 bg-[#0A3832]"
-                  : "w-2 bg-[#C2E0D7] hover:bg-[#5E7E79]"
-              }`}
-            />
-          ))}
+    <section aria-label="Smart Radar" className="animate-enter-4">
+      <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <h2 className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-[#5E7E79]">
+            Smart Radar
+          </h2>
+          <div className="flex items-center gap-1 md:hidden">
+            {slides.map((s, idx) => (
+              <button
+                key={s.key}
+                type="button"
+                aria-label={`Show ${s.title}`}
+                onClick={() => scrollToSlide(idx)}
+                className={`h-1.5 rounded-full transition-all ${
+                  activeSlide === idx
+                    ? "w-4 bg-[#0A3832]"
+                    : "w-1.5 bg-[#C2E0D7] hover:bg-[#5E7E79]"
+                }`}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Demoted compact ghost text-buttons aligned right in section header */}
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setModalKind("telemetry")}
+            className="inline-flex min-h-8 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-[#4A6964] transition-colors hover:bg-[#E6F2EE] hover:text-[#0A3832]"
+          >
+            <span aria-hidden="true">📈</span>
+            <span className="hidden sm:inline">7-Day Telemetry</span>
+            <span className="sm:hidden">Telemetry</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setModalKind("qr")}
+            className="inline-flex min-h-8 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-[#4A6964] transition-colors hover:bg-[#E6F2EE] hover:text-[#0A3832]"
+          >
+            <span aria-hidden="true">🔗</span>
+            <span className="hidden sm:inline">Storefront QR</span>
+            <span className="sm:hidden">QR</span>
+          </button>
         </div>
       </div>
 
-      {/* Horizontal Swipeable Smart Radar Carousel (~124px height on mobile) */}
+      {/* Identity-Tinted Smart Radar Cards (whole card clickable, compact height) */}
       <div
         ref={scrollerRef}
         onScroll={(e) => {
@@ -304,16 +332,19 @@ export function DashboardLazyPanels({
         className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 md:grid md:grid-cols-3 md:overflow-visible"
       >
         {slides.map((slide) => (
-          <div
+          <button
             key={slide.key}
-            className="flex min-h-[124px] w-full shrink-0 snap-start flex-col justify-between rounded-2xl border border-teal-900/[0.06] bg-white p-3.5 shadow-[0_4px_20px_rgba(10,56,50,0.04)] md:w-auto"
+            type="button"
+            onClick={() => setModalKind(slide.key)}
+            aria-label={`${slide.title} — ${slide.badge}. View details`}
+            className={`group flex min-h-[92px] w-full shrink-0 snap-start flex-col justify-between rounded-2xl border p-3 text-left transition-all duration-150 hover:shadow-md active:scale-[0.98] sm:p-4 md:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832] ${slide.tintClass}`}
           >
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E6F2EE] text-base">
+            <div className="flex w-full items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/80 text-sm shadow-2xs">
                   {slide.icon}
                 </span>
-                <span className="truncate font-[family-name:var(--font-display)] text-sm font-bold text-[#07211D]">
+                <span className="truncate font-[family-name:var(--font-display)] text-sm font-bold text-[#07211D] dark:text-foreground">
                   {slide.title}
                 </span>
               </div>
@@ -322,42 +353,19 @@ export function DashboardLazyPanels({
               </Badge>
             </div>
 
-            <p className="mt-1.5 line-clamp-2 text-xs text-[#4A6964]">
-              {slide.summary}
-            </p>
-
-            <div className="mt-2 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setModalKind(slide.key)}
-                className="inline-flex min-h-11 items-center gap-1 rounded-full bg-[#E6F2EE] px-4 py-1.5 text-xs font-bold text-[#0A3832] transition-transform duration-100 ease-out active:scale-[0.96] hover:bg-[#D5ECE4]"
+            <div className="mt-2 flex w-full items-end justify-between gap-2">
+              <p className="line-clamp-2 text-[13px] leading-snug text-[#4A6964] dark:text-ink-secondary">
+                {slide.summary}
+              </p>
+              <span
+                aria-hidden="true"
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/75 text-sm font-bold text-[#0A3832] transition-transform group-hover:translate-x-0.5"
               >
-                <span>View Details</span>
-                <span aria-hidden="true">→</span>
-              </button>
+                ›
+              </span>
             </div>
-          </div>
+          </button>
         ))}
-      </div>
-
-      {/* Compact Secondary Utilities (Telemetry & Storefront QR) */}
-      <div className="flex flex-wrap items-center gap-2 pt-0.5">
-        <button
-          type="button"
-          onClick={() => setModalKind("telemetry")}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-teal-900/10 bg-white px-4 py-1.5 text-xs font-semibold text-[#07211D] shadow-2xs transition-transform duration-100 ease-out active:scale-[0.96] hover:bg-[#EDF7F4]"
-        >
-          <span>📈</span>
-          <span>7-Day Telemetry</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setModalKind("qr")}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-teal-900/10 bg-white px-4 py-1.5 text-xs font-semibold text-[#07211D] shadow-2xs transition-transform duration-100 ease-out active:scale-[0.96] hover:bg-[#EDF7F4]"
-        >
-          <span>🔗</span>
-          <span>Storefront QR</span>
-        </button>
       </div>
 
       {/* Full Intelligence Detail Sheet Modal */}
