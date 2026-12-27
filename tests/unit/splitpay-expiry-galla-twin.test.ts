@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   toPaise,
   validateSplitAllocationsPaise,
@@ -280,85 +280,91 @@ describe("Feature 2: Expiry Rescue — Deterministic Pricing, Eligibility & Immu
 
   it("revalidates batch eligibility at checkout, blocks expired batches, and preserves original/discount/final prices", () => {
     const anchor = new Date("2026-12-21T10:00:00Z");
-    const demo = createJudgeDemoSnapshot(anchor);
-    const milk = demo.products.find((p) => p.id === "sku-amul-milk-500")!;
-    const nearBatch = milk.batches.find((b) => b.id === "batch-milk-near-2d")!;
-    const freshBatch = milk.batches.find((b) => b.id === "batch-milk-fresh")!;
-    const offer = demo.clearanceOffers[0]!;
+    vi.useFakeTimers();
+    vi.setSystemTime(anchor);
+    try {
+      const demo = createJudgeDemoSnapshot(anchor);
+      const milk = demo.products.find((p) => p.id === "sku-amul-milk-500")!;
+      const nearBatch = milk.batches.find((b) => b.id === "batch-milk-near-2d")!;
+      const freshBatch = milk.batches.find((b) => b.id === "batch-milk-fresh")!;
+      const offer = demo.clearanceOffers[0]!;
 
-    // Unrelated batch cannot receive the clearance discount
-    const wrongBatchCheck = validateBatchClearanceEligibility({
-      product: milk,
-      batch: freshBatch,
-      offer,
-      requestedQuantityBaseUnits: 2,
-      referenceDateIso: "2026-12-21",
-    });
-    expect(wrongBatchCheck.eligible).toBe(false);
+      // Unrelated batch cannot receive the clearance discount
+      const wrongBatchCheck = validateBatchClearanceEligibility({
+        product: milk,
+        batch: freshBatch,
+        offer,
+        requestedQuantityBaseUnits: 2,
+        referenceDateIso: "2026-12-21",
+      });
+      expect(wrongBatchCheck.eligible).toBe(false);
 
-    // Expired batch is strictly rejected
-    const expiredCheck = validateBatchClearanceEligibility({
-      product: milk,
-      batch: nearBatch,
-      offer,
-      requestedQuantityBaseUnits: 2,
-      referenceDateIso: "2026-12-25",
-    });
-    expect(expiredCheck.eligible).toBe(false);
+      // Expired batch is strictly rejected
+      const expiredCheck = validateBatchClearanceEligibility({
+        product: milk,
+        batch: nearBatch,
+        offer,
+        requestedQuantityBaseUnits: 2,
+        referenceDateIso: "2026-12-25",
+      });
+      expect(expiredCheck.eligible).toBe(false);
 
-    // Eligible batch sale preserves originalUnitPrice, discount_amount, final price & tracks actual clearance revenue
-    const saleRes = applyDemoCounterSale(demo, {
-      items: [
-        {
-          productId: milk.id,
-          productName: milk.name,
-          baseUnitLabel: milk.base_unit_label,
-          unitPrice: offer.clearance_unit_price,
-          originalUnitPrice: milk.selling_price,
-          discountPerUnit: Number(
-            (milk.selling_price - offer.clearance_unit_price).toFixed(2),
-          ),
-          quantityBaseUnits: 4,
-          clearanceOfferId: offer.id,
-          batchId: nearBatch.id,
-        },
-      ],
-      productId: milk.id,
-      productName: milk.name,
-      baseUnitLabel: milk.base_unit_label,
-      unitPrice: offer.clearance_unit_price,
-      quantityBaseUnits: 4,
-      paymentMode: "CASH",
-      upiMarkedReceived: false,
-      customerId: null,
-      saleNumber: "GF-CLR-1",
-      idempotencyKey: "clearance-sale-1",
-    });
+      // Eligible batch sale preserves originalUnitPrice, discount_amount, final price & tracks actual clearance revenue
+      const saleRes = applyDemoCounterSale(demo, {
+        items: [
+          {
+            productId: milk.id,
+            productName: milk.name,
+            baseUnitLabel: milk.base_unit_label,
+            unitPrice: offer.clearance_unit_price,
+            originalUnitPrice: milk.selling_price,
+            discountPerUnit: Number(
+              (milk.selling_price - offer.clearance_unit_price).toFixed(2),
+            ),
+            quantityBaseUnits: 4,
+            clearanceOfferId: offer.id,
+            batchId: nearBatch.id,
+          },
+        ],
+        productId: milk.id,
+        productName: milk.name,
+        baseUnitLabel: milk.base_unit_label,
+        unitPrice: offer.clearance_unit_price,
+        quantityBaseUnits: 4,
+        paymentMode: "CASH",
+        upiMarkedReceived: false,
+        customerId: null,
+        saleNumber: "GF-CLR-1",
+        idempotencyKey: "clearance-sale-1",
+      });
 
-    expect(saleRes.sale.original_subtotal).toBe(108);
-    expect(saleRes.sale.grand_total).toBe(91.8);
-    expect(saleRes.sale.clearance_discount_total).toBe(16.2);
-    expect(saleRes.sale.items[0]?.original_unit_price_snapshot).toBe(27);
-    expect(saleRes.sale.items[0]?.unit_price_snapshot).toBe(22.95);
-    expect(saleRes.sale.items[0]?.discount_amount).toBe(16.2);
+      expect(saleRes.sale.original_subtotal).toBe(108);
+      expect(saleRes.sale.grand_total).toBe(91.8);
+      expect(saleRes.sale.clearance_discount_total).toBe(16.2);
+      expect(saleRes.sale.items[0]?.original_unit_price_snapshot).toBe(27);
+      expect(saleRes.sale.items[0]?.unit_price_snapshot).toBe(22.95);
+      expect(saleRes.sale.items[0]?.discount_amount).toBe(16.2);
 
-    const updatedPlan = computeExpiryRescuePlan({
-      products: saleRes.snapshot.products,
-      sales: saleRes.snapshot.sales,
-      offers: saleRes.snapshot.clearanceOffers,
-      now: anchor,
-    });
-    expect(updatedPlan.actualClearanceRevenueInr).toBe(91.8);
-    expect(updatedPlan.actualClearanceUnitsSold).toBe(4);
+      const updatedPlan = computeExpiryRescuePlan({
+        products: saleRes.snapshot.products,
+        sales: saleRes.snapshot.sales,
+        offers: saleRes.snapshot.clearanceOffers,
+        now: anchor,
+      });
+      expect(updatedPlan.actualClearanceRevenueInr).toBe(91.8);
+      expect(updatedPlan.actualClearanceUnitsSold).toBe(4);
 
-    // Approve butter offer cleanly
-    const withButterOffer = upsertDemoClearanceOffer(saleRes.snapshot, {
-      productId: "sku-amul-butter-100",
-      batchId: "batch-butter-near-5d",
-      discountPercent: 5,
-      status: "ACTIVE",
-    });
-    expect(withButterOffer.offer?.clearance_unit_price).toBe(55.1);
+      // Approve butter offer cleanly
+      const withButterOffer = upsertDemoClearanceOffer(saleRes.snapshot, {
+        productId: "sku-amul-butter-100",
+        batchId: "batch-butter-near-5d",
+        discountPercent: 5,
+        status: "ACTIVE",
+      });
+      expect(withButterOffer.offer?.clearance_unit_price).toBe(55.1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
