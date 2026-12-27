@@ -10,12 +10,47 @@ export interface ProductImageTileProps {
   name: string;
   imageUrl?: string | null;
   categoryEmoji: string;
+  categoryName?: string | null;
   badgeText?: string | null;
   badgeTone?: "green" | "amber" | "ink";
   showFavorite?: boolean;
   compact?: boolean;
   size?: ProductImageTileSize;
   className?: string;
+}
+
+function resolveCategoryTintClass(
+  categoryName?: string | null,
+  categoryEmoji?: string,
+): string {
+  const label = (categoryName ?? "").toLowerCase();
+  if (
+    /dairy|milk|butter|curd|paneer|cheese/.test(label) ||
+    categoryEmoji === "🥛" ||
+    categoryEmoji === "🧈" ||
+    categoryEmoji === "🧀"
+  ) {
+    return "border-[#1A73E8]/[0.12] bg-[#E8F1FD] text-[#1557B0] dark:bg-sandstone";
+  }
+  if (
+    /bakery|bread|pav|cake|toast/.test(label) ||
+    categoryEmoji === "🍞" ||
+    categoryEmoji === "🥐"
+  ) {
+    return "border-[#92400E]/[0.12] bg-[#FFF8E6] text-[#92400E] dark:bg-sandstone";
+  }
+  if (
+    /snack|biscuit|noodle|namkeen|chips|chocolate|beverage|drink|tea|coffee/.test(
+      label,
+    ) ||
+    categoryEmoji === "🍪" ||
+    categoryEmoji === "🍜" ||
+    categoryEmoji === "🍿" ||
+    categoryEmoji === "☕"
+  ) {
+    return "border-[#B3261E]/[0.10] bg-[#FFE8E0] text-[#9A3412] dark:bg-sandstone";
+  }
+  return "border-[#0A3832]/[0.10] bg-[#EDF7F4] text-[#0A3832] dark:bg-sandstone";
 }
 
 const sizeClasses: Record<ProductImageTileSize, string> = {
@@ -36,6 +71,7 @@ export function ProductImageTile({
   name,
   imageUrl,
   categoryEmoji,
+  categoryName,
   badgeText,
   badgeTone = "green",
   showFavorite = true,
@@ -48,6 +84,7 @@ export function ProductImageTile({
 
   const resolvedSize: ProductImageTileSize = size ?? (compact ? "pos" : "tile");
   const showImage = Boolean(imageUrl) && failedUrl !== imageUrl;
+  const categoryTintClass = resolveCategoryTintClass(categoryName, categoryEmoji);
 
   return (
     <div
@@ -55,7 +92,7 @@ export function ProductImageTile({
         "group relative flex items-center justify-center overflow-hidden transition-colors",
         showImage
           ? "border border-teal-900/[0.08] bg-white/95 p-1 shadow-xs"
-          : "border border-teal-900/[0.04] bg-[#E6F2EE]/50 dark:bg-sandstone",
+          : cn("border", categoryTintClass),
         sizeClasses[resolvedSize],
         className,
       )}
