@@ -178,18 +178,20 @@ export function TodaySummaryBar({
   return (
     <div
       data-testid="today-summary-bar"
-      className="border-t border-teal-900/[0.06] bg-[#EDF7F4]/90 px-4 py-1 sm:px-6 dark:border-white/[0.06] dark:bg-surface"
+      className="border-t border-teal-900/[0.06] bg-[#EDF7F4]/70 px-3 py-1 sm:px-6 dark:border-white/[0.06] dark:bg-surface"
     >
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F2EE] px-2.5 py-0.5 text-xs font-semibold text-[#0A3832] border border-[#C2E0D7]">
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-end">
+        <div className="tabular-inr inline-flex items-center gap-1.5 rounded-full border border-[#C2E0D7] bg-[#E6F2EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#0A3832]">
           <span>{dict.mobileUx.todayLabel}:</span>
-          <span className="tabular-inr font-extrabold text-[#07211D]">
+          <strong className="font-extrabold text-[#07211D]">
             {formatINR(summary.totalAmount)}
+          </strong>
+          <span aria-hidden="true" className="text-[#4A6964]">
+            •
           </span>
-        </div>
-        <div className="tabular-inr inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs text-[#4A6964] border border-teal-900/[0.08]">
-          <span className="font-bold text-[#07211D]">{summary.billCount}</span>{" "}
-          <span>{dict.mobileUx.billsLabel}</span>
+          <span>
+            {summary.billCount} {dict.mobileUx.billsLabel}
+          </span>
         </div>
       </div>
     </div>
