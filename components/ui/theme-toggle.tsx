@@ -77,11 +77,12 @@ export function ThemeToggle({
       aria-pressed={!isDark}
       title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
       className={cn(
-        "inline-flex items-center justify-center font-semibold transition-all duration-150",
+        !className?.includes("hidden") && "inline-flex",
+        "items-center justify-center font-semibold transition-all duration-150",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron",
         iconOnly
           ? "h-9 w-9 rounded-full border-0 bg-transparent text-[#0A3832] hover:bg-[#E6F2EE] dark:text-foreground dark:hover:bg-surface-hover"
-          : "min-h-9 gap-1.5 rounded-none border px-2.5 py-1.5 text-xs",
+          : "min-h-9 gap-1.5 rounded-2xl border px-3 py-1.5 text-xs",
         !iconOnly &&
           (variant === "sidebar"
             ? "border-sidebar-border bg-sidebar-card text-sidebar-secondary hover:text-sidebar-ink"

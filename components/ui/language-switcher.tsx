@@ -79,7 +79,7 @@ export function LanguageSwitcher({
               disabled={isPending}
               onClick={() => void handleSelect(option.code)}
               className={cn(
-                "min-h-8 min-w-8 rounded-full px-2 py-0.5 text-xs font-bold transition-all duration-100 active:scale-[0.96]",
+                "min-h-7 min-w-6 rounded-full px-1 py-0.5 text-[11px] font-bold transition-all duration-100 active:scale-[0.96] sm:min-h-8 sm:min-w-8 sm:px-2 sm:text-xs",
                 option.code !== "en" && "font-devanagari",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832]",
                 isActive
