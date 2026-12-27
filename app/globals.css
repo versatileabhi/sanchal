@@ -214,13 +214,43 @@ div[lang="hi"] main {
   );
 }
 
-/* Soft porcelain background without harsh grid clutter */
+/* Soft gradient canvas (A: gradient mesh, fixed without scroll jump) */
+.bg-app,
 .bg-bazaar-motif {
   background-color: var(--surface-cream);
+  background-image: linear-gradient(180deg, #e6efeb 0%, #f2f7f5 100%);
+  background-attachment: fixed;
 }
 
+html[data-theme="dark"] .bg-app,
 html[data-theme="dark"] .bg-bazaar-motif {
   background-color: var(--surface-cream);
+  background-image: none;
+}
+
+/* Tinted surfaces for informational cards (1px border at ~8% own-hue opacity) */
+.surface-tint-mint {
+  background-color: #edf7f4;
+  border-color: rgba(10, 56, 50, 0.08);
+}
+.surface-tint-amber {
+  background-color: #fff8e6;
+  border-color: rgba(146, 64, 14, 0.08);
+}
+.surface-tint-coral {
+  background-color: #ffe8e0;
+  border-color: rgba(179, 38, 30, 0.08);
+}
+.surface-tint-indigo {
+  background-color: #eef0ff;
+  border-color: rgba(55, 48, 163, 0.08);
+}
+html[data-theme="dark"] .surface-tint-mint,
+html[data-theme="dark"] .surface-tint-amber,
+html[data-theme="dark"] .surface-tint-coral,
+html[data-theme="dark"] .surface-tint-indigo {
+  background-color: var(--surface-card);
+  border-color: var(--border-warm);
 }
 
 /* Tabular numerals for ₹ amounts, stock counts, percentages, and health metrics */

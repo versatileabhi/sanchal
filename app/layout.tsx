@@ -82,7 +82,7 @@ export default function RootLayout({
         />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col overflow-x-hidden bg-bazaar-motif text-foreground selection:bg-saffron/30 selection:text-white">
+      <body className="min-h-full flex flex-col overflow-x-hidden bg-app text-foreground selection:bg-saffron/30 selection:text-white">
         {children}
       </body>
     </html>
