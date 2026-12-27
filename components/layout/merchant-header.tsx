@@ -50,25 +50,25 @@ export function MerchantHeader({
 
   return (
     <header className="border-b border-teal-900/[0.06] bg-white/95 backdrop-blur-md dark:border-white/[0.08] dark:bg-surface">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-1.5 sm:px-6">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="mx-auto flex w-full max-w-[1240px] items-center justify-between gap-1.5 px-3 py-1.5 sm:gap-2 sm:px-6">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
           <Link
             href="/dashboard"
             aria-label="GallaFlow Dashboard"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#C2E0D7] bg-[#E6F2EE]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832]"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#C2E0D7] bg-[#E6F2EE]/70 sm:h-8 sm:w-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832]"
           >
-            <Logo size={22} className="h-5 w-5 object-contain" />
+            <Logo size={20} className="h-4.5 w-4.5 object-contain sm:h-5 sm:w-5" />
           </Link>
-          <span className="truncate font-[family-name:var(--font-display)] text-sm font-bold text-[#07211D] sm:text-base dark:text-foreground">
+          <span className="truncate font-[family-name:var(--font-display)] text-xs font-bold text-[#07211D] sm:text-base dark:text-foreground">
             {activeLabel}
           </span>
           <span
             title="Live Counter Active"
-            className="inline-flex h-2 w-2 shrink-0 rounded-full bg-[#1E8E3E]"
+            className="inline-flex h-1.5 w-1.5 shrink-0 rounded-full bg-[#1E8E3E]"
           />
         </div>
 
-        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
           <SyncStatusPill storeId={storeId} />
           <LanguageSwitcher
             value={language}
@@ -76,11 +76,13 @@ export function MerchantHeader({
             label={dict.languageLabel}
           />
           <div className="flex items-center">
-            <ThemeToggle iconOnly />
+            <div className="hidden sm:block">
+              <ThemeToggle iconOnly />
+            </div>
             <Link
               href="/insights"
               aria-label="Alerts & Store Health"
-              className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#0A3832] transition-colors hover:bg-[#E6F2EE] active:scale-[0.96] dark:text-foreground dark:hover:bg-surface-hover"
+              className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#0A3832] transition-colors hover:bg-[#E6F2EE] active:scale-[0.96] sm:h-9 sm:w-9 dark:text-foreground dark:hover:bg-surface-hover"
             >
               <svg viewBox="0 0 20 20" fill="none" className="h-4.5 w-4.5" aria-hidden="true">
                 <path

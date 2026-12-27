@@ -124,10 +124,10 @@ export function SyncStatusPill({ storeId }: { storeId?: string }) {
       data-testid="sync-status-pill"
       className={
         conflictCount > 0
-          ? "tabular-inr inline-flex shrink-0 items-center rounded-full border border-[#B3261E]/25 bg-[#FCE8E6] px-2 py-0.5 text-[11px] font-bold text-[#B3261E] sm:px-2.5 sm:text-xs"
+          ? "tabular-inr inline-flex shrink-0 items-center rounded-full border border-[#B3261E]/25 bg-[#FCE8E6] px-1.5 py-0.5 text-[10px] font-bold text-[#B3261E] sm:px-2.5 sm:text-xs"
           : isWarning
-            ? "tabular-inr inline-flex shrink-0 items-center rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-bold text-[#92400E] sm:px-2.5 sm:text-xs"
-            : "tabular-inr inline-flex shrink-0 items-center rounded-full border border-[#C2E0D7] bg-[#E6F2EE] px-2 py-0.5 text-[11px] font-semibold text-[#0A3832] sm:px-2.5 sm:text-xs"
+            ? "tabular-inr inline-flex shrink-0 items-center rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-1.5 py-0.5 text-[10px] font-bold text-[#92400E] sm:px-2.5 sm:text-xs"
+            : "tabular-inr inline-flex shrink-0 items-center rounded-full border border-[#C2E0D7] bg-[#E6F2EE] px-1.5 py-0.5 text-[10px] font-semibold text-[#0A3832] sm:px-2.5 sm:text-xs"
       }
     >
       {label}
@@ -244,7 +244,7 @@ export function DemoToolsMenu({
           aria-expanded={menuOpen}
           aria-haspopup="menu"
           data-testid="demo-tools-trigger"
-          className="relative inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-[#0A3832] transition-colors hover:bg-[#E6F2EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832] dark:text-foreground dark:hover:bg-surface-hover"
+          className="relative inline-flex h-8 items-center gap-1.5 rounded-full px-1.5 text-[#0A3832] transition-colors hover:bg-[#E6F2EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832] sm:h-9 sm:px-2 dark:text-foreground dark:hover:bg-surface-hover"
         >
           <svg
             viewBox="0 0 20 20"

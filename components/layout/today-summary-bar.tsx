@@ -178,9 +178,9 @@ export function TodaySummaryBar({
   return (
     <div
       data-testid="today-summary-bar"
-      className="border-t border-teal-900/[0.06] bg-[#EDF7F4]/70 px-3 py-1 sm:px-6 dark:border-white/[0.06] dark:bg-surface"
+      className="border-t border-teal-900/[0.06] bg-[#EDF7F4]/70 py-1 dark:border-white/[0.06] dark:bg-surface"
     >
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-end">
+      <div className="mx-auto flex w-full max-w-[1240px] items-center justify-end px-4 lg:px-6">
         <div className="tabular-inr inline-flex items-center gap-1.5 rounded-full border border-[#C2E0D7] bg-[#E6F2EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#0A3832]">
           <span>{dict.mobileUx.todayLabel}:</span>
           <strong className="font-extrabold text-[#07211D]">

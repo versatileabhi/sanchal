@@ -187,7 +187,7 @@ export function MerchantShell({
     <div
       lang={language}
       className={cn(
-        "flex w-full overflow-x-hidden bg-bazaar-motif text-foreground",
+        "flex w-full overflow-x-hidden bg-app text-foreground",
         isQuickSale ? "h-dvh overflow-hidden overscroll-none md:h-auto md:min-h-screen md:overflow-visible" : "min-h-screen",
       )}
     >
@@ -196,22 +196,22 @@ export function MerchantShell({
         <div className="flex flex-col gap-4 px-4 pt-5 pb-4">
           <PrefetchLink
             href="/dashboard"
-            className="inline-flex items-center gap-2.5 rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+            className="inline-flex items-center gap-2.5 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
           >
             <Logo size={34} className="h-8 w-8 shrink-0 object-contain" />
             <BrandLogo variant="compact" tone="sidebar" />
           </PrefetchLink>
 
-          <div className="rounded-none border border-sidebar-border bg-sidebar-card px-3.5 py-3">
+          <div className="rounded-2xl border border-sidebar-border bg-sidebar-card px-3.5 py-3">
             <div className="flex items-center gap-3">
               <UserAvatar name={storeName} size="md" tone="sidebar" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 text-[11px] font-medium text-sidebar-muted">
-                    <span className="h-1.5 w-1.5 rounded-none bg-[#10B981] animate-gf-pulse" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-gf-pulse" />
                     {dict.dashboard.activeStoreLabel}
                   </span>
-                  <span className="rounded-none border border-emerald-400/25 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#34D399]">
+                  <span className="rounded-full border border-emerald-400/25 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-[#34D399]">
                     {role}
                   </span>
                 </div>
@@ -248,7 +248,7 @@ export function MerchantShell({
                     href={item.href}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "group flex items-center justify-between rounded-none border px-3 py-2.5 text-sm font-medium transition-all duration-150",
+                      "group flex items-center justify-between rounded-2xl border px-3 py-2.5 text-sm font-medium transition-all duration-150",
                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron",
                       isActive
                         ? "[background:var(--sidebar-active-bg)] border-[color:var(--sidebar-active-border)] text-sidebar-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
@@ -270,7 +270,7 @@ export function MerchantShell({
                     {isActive ? (
                       <span
                         aria-hidden="true"
-                        className="h-4 w-0.5 rounded-none bg-[#10B981]"
+                        className="h-4 w-1 rounded-full bg-[#10B981]"
                       />
                     ) : null}
                   </PrefetchLink>
@@ -281,12 +281,12 @@ export function MerchantShell({
         </nav>
 
         <div className="p-4">
-          <div className="rounded-none border border-sidebar-border bg-sidebar-card p-3 text-xs">
+          <div className="rounded-2xl border border-sidebar-border bg-sidebar-card p-3 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="font-[family-name:var(--font-display)] font-semibold text-sidebar-ink">
                 {dict.insights.saathiTitle}
               </span>
-              <span className="rounded-none border border-sidebar-border bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-sidebar-secondary">
+              <span className="rounded-full border border-sidebar-border bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-sidebar-secondary">
                 Read-Only
               </span>
             </div>
@@ -300,33 +300,33 @@ export function MerchantShell({
       {/* Right Main Telemetry Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-teal-900/[0.06] bg-white/95 backdrop-blur-md dark:border-white/[0.08] dark:bg-surface/95">
-          <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:px-6">
+          <div className="mx-auto flex w-full max-w-[1240px] items-center justify-between gap-1.5 px-2.5 py-1.5 sm:gap-2 sm:px-4 lg:px-6">
             {/* Left: Clean Breadcrumb / Active Page Title (+ mobile Logo link) */}
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
               <PrefetchLink
                 href={storeId?.startsWith("demo-") ? "/dashboard?demo=1" : "/dashboard"}
                 aria-label="GallaFlow Dashboard"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#C2E0D7] bg-[#E6F2EE]/70 md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832]"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#C2E0D7] bg-[#E6F2EE]/70 sm:h-8 sm:w-8 md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832]"
               >
-                <Logo size={22} className="h-5 w-5 object-contain" />
+                <Logo size={20} className="h-4.5 w-4.5 object-contain sm:h-5 sm:w-5" />
               </PrefetchLink>
-              <div className="flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 items-center gap-1">
                 <span className="hidden md:inline-flex items-center gap-1.5 text-xs font-medium text-[#4A6964] dark:text-ink-muted">
                   <span>{activeItem?.group ?? "Overview"}</span>
                   <span aria-hidden="true">/</span>
                 </span>
-                <span className="truncate font-[family-name:var(--font-display)] text-sm font-bold text-[#07211D] sm:text-base dark:text-foreground">
+                <span className="truncate font-[family-name:var(--font-display)] text-xs font-bold text-[#07211D] sm:text-base dark:text-foreground">
                   {activeItem?.label ?? storeName}
                 </span>
                 <span
                   title="Live Counter Active"
-                  className="inline-flex h-2 w-2 shrink-0 rounded-full bg-[#1E8E3E]"
+                  className="inline-flex h-1.5 w-1.5 shrink-0 rounded-full bg-[#1E8E3E]"
                 />
               </div>
             </div>
 
             {/* Right: 1. Sync Status · 2. Language Capsule · 3. Borderless Icons · 4. Demo & Tools */}
-            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
               <SyncStatusPill storeId={storeId} />
               <LanguageSwitcher
                 value={language}
@@ -334,11 +334,13 @@ export function MerchantShell({
                 label={dict.languageLabel}
               />
               <div className="flex items-center">
-                <ThemeToggle iconOnly />
+                <div className="hidden sm:block">
+                  <ThemeToggle iconOnly />
+                </div>
                 <PrefetchLink
                   href={storeId?.startsWith("demo-") ? "/insights?demo=1" : "/insights"}
                   aria-label="Alerts & Store Health"
-                  className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#0A3832] transition-colors hover:bg-[#E6F2EE] active:scale-[0.96] dark:text-foreground dark:hover:bg-surface-hover"
+                  className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#0A3832] transition-colors hover:bg-[#E6F2EE] active:scale-[0.96] sm:h-9 sm:w-9 dark:text-foreground dark:hover:bg-surface-hover"
                 >
                   <svg viewBox="0 0 20 20" fill="none" className="h-4.5 w-4.5" aria-hidden="true">
                     <path
@@ -373,10 +375,10 @@ export function MerchantShell({
 
         <main
           className={cn(
-            "mx-auto w-full max-w-6xl flex-1 animate-gf-enter",
+            "mx-auto w-full max-w-[1240px] flex-1 animate-gf-enter",
             isQuickSale
-              ? "overflow-hidden p-0 overscroll-none md:overflow-visible md:px-6 md:py-6 md:pb-12"
-              : "px-4 py-3 pb-28 sm:px-6 sm:py-6 md:pb-12",
+              ? "overflow-hidden p-0 overscroll-none md:overflow-visible md:px-4 md:py-4 lg:px-6 md:pb-10"
+              : "px-4 py-3 pb-28 sm:py-4 lg:px-6 md:pb-10",
           )}
         >
           {children}
