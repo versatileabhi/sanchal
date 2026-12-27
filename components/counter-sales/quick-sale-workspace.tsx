@@ -1604,23 +1604,21 @@ export function QuickSaleWorkspace({
           DESKTOP / TABLET POS (md:block)
           ============================================================ */}
       <div className="hidden md:block space-y-6 pb-24">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold text-foreground">
-              {dict.quickSale.title}
-            </h1>
-            <p className="text-sm text-ink-secondary">{dict.quickSale.subtitle}</p>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold text-foreground">
+            {dict.quickSale.title}
+          </h1>
 
           {demoActive ? (
-            <Button
+            <button
               type="button"
-              size="sm"
-              variant="outline"
               onClick={load850SplitPayDemoPreset}
+              title="Load ₹850 SplitPay Demo (Ramesh Patil)"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#C2E0D7] bg-[#E6F2EE] px-3 py-1 text-xs font-bold text-[#0A3832] transition-colors hover:bg-[#D5ECE4] active:scale-[0.96]"
             >
-              Load ₹850 SplitPay Demo (Ramesh Patil)
-            </Button>
+              <span>⚡</span>
+              <span>₹850 Demo Sale</span>
+            </button>
           ) : null}
         </div>
 
@@ -1638,14 +1636,9 @@ export function QuickSaleWorkspace({
       {/* Frequently Sold 1-Tap Grid */}
       {recentProducts.length > 0 ? (
         <section aria-label={dict.mobileUx.frequentlySoldTitle} className="animate-enter-1 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-[family-name:var(--font-display)] text-base sm:text-lg font-bold text-[#07211D] dark:text-foreground">
-              {dict.mobileUx.frequentlySoldTitle}
-            </h2>
-            <span className="rounded-full border border-[#C2E0D7] bg-[#E6F2EE] px-3 py-0.5 text-xs font-semibold text-[#0A3832]">
-              1-tap add
-            </span>
-          </div>
+          <h2 className="font-[family-name:var(--font-display)] text-base sm:text-lg font-bold text-[#07211D] dark:text-foreground">
+            {dict.mobileUx.frequentlySoldTitle}
+          </h2>
           <div className="grid grid-cols-3 gap-2.5">
             {recentProducts.map((product) => {
               const activeOffer = activeOfferByProductId.get(product.id);
@@ -1833,7 +1826,6 @@ export function QuickSaleWorkspace({
                 {filteredProducts.length} item(s)
               </span>
             </div>
-            <CardDescription>{dict.languageRuleNote}</CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-4">
