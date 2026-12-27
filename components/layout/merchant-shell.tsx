@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
-import { SaathiDrawer } from "@/components/copilot/saathi-drawer";
 import {
   CommandSearch,
   type CommandRouteItem,
 } from "@/components/layout/command-search";
-import { DemoModeBar } from "@/components/layout/demo-mode-bar";
+import {
+  DemoToolsMenu,
+  SyncStatusPill,
+} from "@/components/layout/demo-mode-bar";
 import { MobileMoreButton } from "@/components/layout/mobile-more-sheet";
 import { PrefetchLink } from "@/components/layout/prefetch-link";
 import { TodaySummaryBar } from "@/components/layout/today-summary-bar";
@@ -298,73 +300,62 @@ export function MerchantShell({
       {/* Right Main Telemetry Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-teal-900/[0.06] bg-white/95 backdrop-blur-md dark:border-white/[0.08] dark:bg-surface/95">
-          <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-3 py-1 sm:px-6 sm:py-2">
-            {/* Left: Compact Circular Logo/Avatar + Store Name */}
-            <div className="flex items-center gap-2 min-w-0">
+          <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:px-6">
+            {/* Left: Clean Breadcrumb / Active Page Title (+ mobile Logo link) */}
+            <div className="flex min-w-0 items-center gap-2">
               <PrefetchLink
                 href={storeId?.startsWith("demo-") ? "/dashboard?demo=1" : "/dashboard"}
                 aria-label="GallaFlow Dashboard"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#C2E0D7] bg-[#E6F2EE]/70 shadow-2xs transition-transform active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832]"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#C2E0D7] bg-[#E6F2EE]/70 md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832]"
               >
-                <Logo size={28} className="h-7 w-7 object-contain" />
+                <Logo size={22} className="h-5 w-5 object-contain" />
               </PrefetchLink>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="truncate font-[family-name:var(--font-display)] text-sm sm:text-base font-bold text-[#07211D] dark:text-foreground">
-                    {storeName}
-                  </span>
-                  <span
-                    title="Verified Kirana Workspace"
-                    className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#0A3832] text-[10px] font-bold text-white"
-                  >
-                    ✓
-                  </span>
-                </div>
-                <p className="hidden sm:block text-[11px] text-[#4A6964]">
-                  {activeItem?.group ?? "Overview"} · {activeItem?.label ?? storeName}
-                </p>
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="hidden md:inline-flex items-center gap-1.5 text-xs font-medium text-[#4A6964] dark:text-ink-muted">
+                  <span>{activeItem?.group ?? "Overview"}</span>
+                  <span aria-hidden="true">/</span>
+                </span>
+                <span className="truncate font-[family-name:var(--font-display)] text-sm font-bold text-[#07211D] sm:text-base dark:text-foreground">
+                  {activeItem?.label ?? storeName}
+                </span>
+                <span
+                  title="Live Counter Active"
+                  className="inline-flex h-2 w-2 shrink-0 rounded-full bg-[#1E8E3E]"
+                />
               </div>
             </div>
 
-            {/* Right: Language switcher + Notification bell + Desktop utilities */}
-            <div className="flex items-center justify-end gap-1.5 sm:gap-2">
-              <div className="hidden lg:block">
-                <DemoModeBar storeId={storeId} />
-              </div>
-              {storeId ? (
-                <div className="hidden sm:block">
-                  <SaathiDrawer
-                    storeId={storeId}
-                    language={language}
-                    mode="drawer"
-                  />
-                </div>
-              ) : null}
+            {/* Right: 1. Sync Status · 2. Language Capsule · 3. Borderless Icons · 4. Demo & Tools */}
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+              <SyncStatusPill storeId={storeId} />
               <LanguageSwitcher
                 value={language}
                 persistToProfile={Boolean(storeId && !storeId.startsWith("demo-"))}
                 label={dict.languageLabel}
               />
-              <ThemeToggle className="hidden md:inline-flex" />
-              <PrefetchLink
-                href={storeId?.startsWith("demo-") ? "/insights?demo=1" : "/insights"}
-                aria-label="Alerts & Store Health"
-                className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-teal-900/10 bg-[#EDF7F4] text-[#0A3832] transition-transform hover:bg-[#E6F2EE] active:scale-[0.96]"
-              >
-                <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5" aria-hidden="true">
-                  <path
-                    d="M10 3a5 5 0 00-5 5v2.6l-1.3 2.2A1 1 0 004.5 14h11a1 1 0 00.8-1.2L15 10.6V8a5 5 0 00-5-5zm-2 12a2 2 0 104 0"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+              <div className="flex items-center">
+                <ThemeToggle iconOnly />
+                <PrefetchLink
+                  href={storeId?.startsWith("demo-") ? "/insights?demo=1" : "/insights"}
+                  aria-label="Alerts & Store Health"
+                  className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#0A3832] transition-colors hover:bg-[#E6F2EE] active:scale-[0.96] dark:text-foreground dark:hover:bg-surface-hover"
+                >
+                  <svg viewBox="0 0 20 20" fill="none" className="h-4.5 w-4.5" aria-hidden="true">
+                    <path
+                      d="M10 3a5 5 0 00-5 5v2.6l-1.3 2.2A1 1 0 004.5 14h11a1 1 0 00.8-1.2L15 10.6V8a5 5 0 00-5-5zm-2 12a2 2 0 104 0"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-[#1E8E3E]"
                   />
-                </svg>
-                <span
-                  aria-hidden="true"
-                  className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-[#10B981] ring-2 ring-white"
-                />
-              </PrefetchLink>
+                </PrefetchLink>
+              </div>
+              <DemoToolsMenu storeId={storeId} language={language} />
               {storeId && !storeId.startsWith("demo-") ? (
                 <SignOutButton label={dict.nav.signOut} />
               ) : null}

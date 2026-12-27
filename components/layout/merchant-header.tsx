@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { SaathiDrawer } from "@/components/copilot/saathi-drawer";
+import {
+  DemoToolsMenu,
+  SyncStatusPill,
+} from "@/components/layout/demo-mode-bar";
 import { SignOutButton } from "@/components/merchant/sign-out-button";
 import {
-  AwningDivider,
-  Badge,
-  BrandLogo,
   LanguageSwitcher,
   Logo,
-  UserAvatar,
+  ThemeToggle,
 } from "@/components/ui";
 import type { StoreRole } from "@/features/auth/types";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -31,7 +31,6 @@ export interface MerchantHeaderProps {
 export function MerchantHeader({
   storeId,
   storeName,
-  role,
   language,
   activeRoute,
 }: MerchantHeaderProps) {
@@ -46,57 +45,68 @@ export function MerchantHeader({
     { href: "/insights", key: "insights" as const, label: dict.nav.insights },
   ];
 
+  const activeLabel =
+    navLinks.find((item) => item.key === activeRoute)?.label ?? storeName;
+
   return (
     <header className="border-b border-teal-900/[0.06] bg-white/95 backdrop-blur-md dark:border-white/[0.08] dark:bg-surface">
-      <div>
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-1.5 sm:px-6">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832]"
-            >
-              <span className="flex h-11 w-11 items-center justify-center rounded-full border border-[#C2E0D7] bg-[#E6F2EE]/70">
-                <Logo size={28} className="h-7 w-7 shrink-0 object-contain" />
-              </span>
-              <span className="hidden sm:inline-flex">
-                <BrandLogo variant="compact" />
-              </span>
-            </Link>
-            <div className="hidden h-5 w-px bg-teal-900/10 sm:block" />
-            <div className="flex items-center gap-2 min-w-0">
-              <UserAvatar name={storeName} size="sm" />
-              <span className="truncate font-[family-name:var(--font-display)] text-sm font-bold text-[#07211D] sm:text-base dark:text-foreground">
-                {storeName}
-              </span>
-            </div>
-          </div>
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-1.5 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2">
+          <Link
+            href="/dashboard"
+            aria-label="GallaFlow Dashboard"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#C2E0D7] bg-[#E6F2EE]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832]"
+          >
+            <Logo size={22} className="h-5 w-5 object-contain" />
+          </Link>
+          <span className="truncate font-[family-name:var(--font-display)] text-sm font-bold text-[#07211D] sm:text-base dark:text-foreground">
+            {activeLabel}
+          </span>
+          <span
+            title="Live Counter Active"
+            className="inline-flex h-2 w-2 shrink-0 rounded-full bg-[#1E8E3E]"
+          />
+        </div>
 
-          <div className="flex items-center gap-2">
-            {storeId ? (
-              <div className="hidden sm:block">
-                <SaathiDrawer
-                  storeId={storeId}
-                  language={language}
-                  mode="drawer"
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          <SyncStatusPill storeId={storeId} />
+          <LanguageSwitcher
+            value={language}
+            persistToProfile
+            label={dict.languageLabel}
+          />
+          <div className="flex items-center">
+            <ThemeToggle iconOnly />
+            <Link
+              href="/insights"
+              aria-label="Alerts & Store Health"
+              className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#0A3832] transition-colors hover:bg-[#E6F2EE] active:scale-[0.96] dark:text-foreground dark:hover:bg-surface-hover"
+            >
+              <svg viewBox="0 0 20 20" fill="none" className="h-4.5 w-4.5" aria-hidden="true">
+                <path
+                  d="M10 3a5 5 0 00-5 5v2.6l-1.3 2.2A1 1 0 004.5 14h11a1 1 0 00.8-1.2L15 10.6V8a5 5 0 00-5-5zm-2 12a2 2 0 104 0"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 />
-              </div>
-            ) : null}
-            <Badge variant="forest" className="hidden md:inline-flex">
-              {dict.dashboard.roleLabel}: {role}
-            </Badge>
-            <LanguageSwitcher
-              value={language}
-              persistToProfile
-              label={dict.languageLabel}
-            />
-            <SignOutButton label={dict.nav.signOut} />
+              </svg>
+              <span
+                aria-hidden="true"
+                className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-[#1E8E3E]"
+              />
+            </Link>
           </div>
+          <DemoToolsMenu storeId={storeId} language={language} />
+          {storeId && !storeId.startsWith("demo-") ? (
+            <SignOutButton label={dict.nav.signOut} />
+          ) : null}
         </div>
       </div>
 
       <nav
         aria-label="Merchant navigation"
-        className="border-b border-border-warm bg-surface/95"
+        className="border-t border-teal-900/[0.06] bg-surface/95"
       >
         <div className="mx-auto flex w-full max-w-6xl items-center gap-1 overflow-x-auto px-4 sm:px-6">
           {navLinks.map((item) => {
@@ -107,7 +117,7 @@ export function MerchantHeader({
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "inline-flex min-h-11 shrink-0 items-center border-b-2 px-3.5 py-2 text-sm font-semibold transition-colors",
+                  "inline-flex min-h-10 shrink-0 items-center border-b-2 px-3 py-1.5 text-sm font-semibold transition-colors",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron",
                   isActive
                     ? "border-saffron text-saffron-hover"
@@ -120,7 +130,6 @@ export function MerchantHeader({
           })}
         </div>
       </nav>
-      <AwningDivider />
     </header>
   );
 }

@@ -121,8 +121,8 @@ export function MobileMoreButton({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-teal-900/[0.08] pt-3">
-                  <DemoModeBar storeId={storeId} />
-                  <ThemeToggle />
+                  <DemoModeBar storeId={storeId} menuPlacement="up" />
+                  <ThemeToggle iconOnly />
                 </div>
               </div>
             </div>,
