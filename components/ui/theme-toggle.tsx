@@ -44,9 +44,11 @@ function applyThemeToDom(theme: ThemeMode) {
 export function ThemeToggle({
   className,
   variant = "surface",
+  iconOnly = false,
 }: {
   className?: string;
   variant?: "surface" | "sidebar";
+  iconOnly?: boolean;
 }) {
   const theme = useSyncExternalStore<ThemeMode>(
     subscribeTheme,
@@ -75,11 +77,15 @@ export function ThemeToggle({
       aria-pressed={!isDark}
       title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
       className={cn(
-        "inline-flex min-h-9 items-center gap-1.5 rounded-none border px-2.5 py-1.5 text-xs font-semibold transition-all duration-150",
+        "inline-flex items-center justify-center font-semibold transition-all duration-150",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron",
-        variant === "sidebar"
-          ? "border-sidebar-border bg-sidebar-card text-sidebar-secondary hover:text-sidebar-ink"
-          : "border-border-strong bg-surface text-ink-secondary hover:bg-sandstone hover:text-foreground",
+        iconOnly
+          ? "h-9 w-9 rounded-full border-0 bg-transparent text-[#0A3832] hover:bg-[#E6F2EE] dark:text-foreground dark:hover:bg-surface-hover"
+          : "min-h-9 gap-1.5 rounded-none border px-2.5 py-1.5 text-xs",
+        !iconOnly &&
+          (variant === "sidebar"
+            ? "border-sidebar-border bg-sidebar-card text-sidebar-secondary hover:text-sidebar-ink"
+            : "border-border-strong bg-surface text-ink-secondary hover:bg-sandstone hover:text-foreground"),
         className,
       )}
     >
@@ -113,7 +119,9 @@ export function ThemeToggle({
           />
         </svg>
       )}
-      <span className="hidden sm:inline">{isDark ? "Light" : "Dark"}</span>
+      {!iconOnly ? (
+        <span className="hidden sm:inline">{isDark ? "Light" : "Dark"}</span>
+      ) : null}
     </button>
   );
 }

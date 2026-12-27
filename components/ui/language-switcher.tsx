@@ -79,7 +79,7 @@ export function LanguageSwitcher({
               disabled={isPending}
               onClick={() => void handleSelect(option.code)}
               className={cn(
-                "min-h-9 min-w-9 rounded-full px-2.5 py-1 text-xs font-bold transition-all duration-100 active:scale-[0.96] sm:px-3 sm:text-sm",
+                "min-h-8 min-w-8 rounded-full px-2 py-0.5 text-xs font-bold transition-all duration-100 active:scale-[0.96]",
                 option.code !== "en" && "font-devanagari",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832]",
                 isActive
@@ -87,8 +87,7 @@ export function LanguageSwitcher({
                   : "text-[#0A3832]/80 hover:bg-white/70 hover:text-[#07211D]",
               )}
             >
-              <span className="sm:hidden">{shortCode}</span>
-              <span className="hidden sm:inline">{option.nativeLabel}</span>
+              <span>{shortCode}</span>
             </button>
           );
         })}
