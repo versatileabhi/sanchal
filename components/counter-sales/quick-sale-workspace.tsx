@@ -1489,6 +1489,7 @@ export function QuickSaleWorkspace({
                         name={product.name}
                         imageUrl={resolveProductImageUrl(product)}
                         categoryEmoji={getProductCategoryEmoji(product.categoryName)}
+                        categoryName={product.categoryName}
                       />
                       <div className="min-w-0 flex-1">
                         <h3 className="line-clamp-1 text-xs font-bold text-[#07211D]">
@@ -1568,42 +1569,42 @@ export function QuickSaleWorkspace({
             </div>
           )}
         </div>
+      </div>
 
-        {/* 4. Floating Deep Teal Cart Pill (docked cleanly at bottom-20 above global dock) */}
-        <div
-          data-testid="mobile-pos-cart-pill"
-          className="fixed right-3 bottom-20 left-3 z-30 md:hidden"
-        >
-          <div className="flex items-center justify-between gap-2 rounded-full border border-white/10 bg-gradient-to-r from-[#062E28] via-[#0A3832] to-[#0D4E44] p-1.5 pl-4 text-white shadow-2xl">
-            <button
-              type="button"
-              onClick={() => setMobileCartOpen(true)}
-              className="min-h-11 min-w-0 flex-1 text-left transition-transform duration-100 active:scale-[0.98]"
-            >
-              <span className="tabular-inr block truncate text-sm font-bold text-white">
-                {mobileCartStats.lineCount} Items • {formatINR(mobileCartStats.totalRupees)}
-              </span>
-              <span className="block truncate text-[11px] text-[#CDE4DD]">
-                {mobileCartStats.lineCount > 0
-                  ? `Tap to review bill · ${paymentMode}`
-                  : "Tap + to add items or open bill"}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setMobileCartOpen(true)}
-              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[#E6F2EE] px-4 py-2 text-xs font-extrabold text-[#0A3832] shadow-sm transition-transform duration-100 active:scale-[0.96]"
-            >
-              Charge / Pay →
-            </button>
-          </div>
+      {/* 4. Floating Deep Teal Cart Pill (mobile below dock-clearance + tablet 768-1023px below lg) */}
+      <div
+        data-testid="mobile-pos-cart-pill"
+        className="fixed right-3 bottom-20 left-3 z-30 md:right-4 md:bottom-4 md:left-64 lg:hidden"
+      >
+        <div className="flex items-center justify-between gap-2 rounded-full border border-white/10 bg-gradient-to-r from-[#062E28] via-[#0A3832] to-[#0D4E44] p-1.5 pl-4 text-white shadow-2xl">
+          <button
+            type="button"
+            onClick={() => setMobileCartOpen(true)}
+            className="min-h-11 min-w-0 flex-1 text-left transition-transform duration-100 active:scale-[0.98]"
+          >
+            <span className="tabular-inr block truncate text-sm font-bold text-white">
+              {mobileCartStats.lineCount} Items • {formatINR(mobileCartStats.totalRupees)}
+            </span>
+            <span className="block truncate text-[11px] text-[#CDE4DD]">
+              {mobileCartStats.lineCount > 0
+                ? `Tap to review bill · ${paymentMode}`
+                : "Tap + to add items or open bill"}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileCartOpen(true)}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[#E6F2EE] px-4 py-2 text-xs font-extrabold text-[#0A3832] shadow-sm transition-transform duration-100 active:scale-[0.96]"
+          >
+            Charge / Pay →
+          </button>
         </div>
       </div>
 
       {/* ============================================================
           DESKTOP / TABLET POS (md:block)
           ============================================================ */}
-      <div className="hidden md:block space-y-6 pb-24">
+      <div className="hidden md:block space-y-6 pb-28 lg:pb-24">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold text-foreground">
             {dict.quickSale.title}
@@ -1633,13 +1634,13 @@ export function QuickSaleWorkspace({
           </Alert>
         ) : null}
 
-      {/* Frequently Sold 1-Tap Grid */}
+      {/* Frequently Sold Compact Tiles (6-col desktop, 3-col mobile) */}
       {recentProducts.length > 0 ? (
-        <section aria-label={dict.mobileUx.frequentlySoldTitle} className="animate-enter-1 space-y-2.5">
-          <h2 className="font-[family-name:var(--font-display)] text-base sm:text-lg font-bold text-[#07211D] dark:text-foreground">
+        <section aria-label={dict.mobileUx.frequentlySoldTitle} className="animate-enter-1">
+          <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#5E7E79]">
             {dict.mobileUx.frequentlySoldTitle}
           </h2>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-3 gap-2 lg:grid-cols-6 sm:gap-3">
             {recentProducts.map((product) => {
               const activeOffer = activeOfferByProductId.get(product.id);
               const unitPrice = activeOffer
@@ -1650,20 +1651,23 @@ export function QuickSaleWorkspace({
                   key={product.id}
                   type="button"
                   onClick={() => quickAddProductToCart(product)}
-                  className="min-h-24 flex flex-col items-center justify-between gap-1 rounded-2xl border border-teal-900/[0.06] bg-surface p-2.5 text-center shadow-[0_4px_20px_rgba(10,56,50,0.04)] transition-all duration-100 ease-out hover:border-[#0A3832] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832] active:scale-[0.96] dark:border-white/10"
+                  className="flex min-h-14 items-center gap-2 rounded-2xl border border-teal-900/[0.08] bg-white p-2 text-left shadow-[0_2px_10px_rgba(10,56,50,0.03)] transition-all duration-100 ease-out hover:border-[#0A3832] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832] active:scale-[0.97] dark:border-white/10 dark:bg-surface"
                 >
                   <ProductImageTile
-                    size="pos"
+                    size="drawer"
                     name={product.name}
                     imageUrl={resolveProductImageUrl(product)}
                     categoryEmoji={getProductCategoryEmoji(product.categoryName)}
+                    categoryName={product.categoryName}
                   />
-                  <span className="line-clamp-2 text-xs font-semibold leading-snug text-[#07211D] dark:text-foreground">
-                    {product.name}
-                  </span>
-                  <span className="tabular-inr text-sm sm:text-base font-extrabold text-[#0A3832] dark:text-foreground">
-                    {formatINR(unitPrice)}
-                  </span>
+                  <div className="min-w-0 flex-1">
+                    <span className="block truncate text-xs font-semibold leading-tight text-[#07211D] dark:text-foreground">
+                      {product.name}
+                    </span>
+                    <span className="tabular-inr mt-0.5 block text-[13px] font-bold leading-tight text-[#0A3832] dark:text-foreground">
+                      {formatINR(unitPrice)}
+                    </span>
+                  </div>
                 </button>
               );
             })}
@@ -1817,8 +1821,8 @@ export function QuickSaleWorkspace({
         </Alert>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <Card className="lg:col-span-7">
+      <div className="grid items-start gap-4 lg:grid-cols-12">
+        <Card className="lg:col-span-8">
           <CardHeader>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <CardTitle>{dict.quickSale.selectProductLabel}</CardTitle>
@@ -1875,8 +1879,8 @@ export function QuickSaleWorkspace({
               </div>
             </div>
 
-            {/* Modern 2-Column E-Commerce Product Card Grid */}
-            <div className="grid max-h-[34rem] grid-cols-2 gap-3 overflow-y-auto pr-1">
+            {/* Compact 4-Column Interactive White Product Grid */}
+            <div className="grid max-h-[38rem] grid-cols-2 gap-2.5 overflow-y-auto pr-1 md:grid-cols-3 xl:grid-cols-4">
               {visibleProducts.map((product) => {
                 const isSelected = product.id === selectedProductId;
                 const outOfStock = product.quantityAvailableBaseUnits <= 0;
@@ -1899,20 +1903,21 @@ export function QuickSaleWorkspace({
                   <div
                     key={product.id}
                     className={[
-                      "flex flex-col justify-between rounded-2xl border bg-surface p-3 text-left shadow-[0_4px_20px_rgba(10,56,50,0.04)] transition-all duration-150",
+                      "flex flex-col justify-between gap-2 rounded-2xl border bg-white p-2.5 text-left shadow-[0_2px_12px_rgba(10,56,50,0.03)] transition-all duration-150 dark:bg-surface",
                       outOfStock
                         ? "border-teal-900/5 opacity-50"
                         : isSelected
-                          ? "border-[#0A3832] ring-2 ring-[#0A3832]/25"
-                          : "border-teal-900/[0.06] hover:border-teal-900/20 dark:border-white/10",
+                          ? "border-[#0A3832] ring-2 ring-[#0A3832]/20"
+                          : "border-teal-900/[0.08] hover:border-teal-900/20 dark:border-white/10",
                     ].join(" ")}
                   >
-                    <div className="flex items-start gap-3">
+                    <div className="flex items-center gap-2">
                       <ProductImageTile
-                        size="desktop"
+                        size="drawer"
                         name={product.name}
                         imageUrl={resolveProductImageUrl(product)}
                         categoryEmoji={getProductCategoryEmoji(product.categoryName)}
+                        categoryName={product.categoryName}
                       />
                       <button
                         type="button"
@@ -1926,42 +1931,33 @@ export function QuickSaleWorkspace({
                         }}
                         className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832] disabled:cursor-not-allowed"
                       >
-                        <div className="flex items-center gap-1.5">
-                          <p className="truncate text-xs font-medium text-[#5E7E79]">
-                            {product.categoryName ?? product.base_unit_label} ·{" "}
-                            <span className="font-semibold text-[#0A3832]">
-                              {formatBaseQuantity(
-                                product.quantityAvailableBaseUnits,
-                                product.base_unit_label,
-                              )}
-                            </span>
-                          </p>
-                          {activeOffer ? (
-                            <Badge variant="forest" className="px-2 py-0 text-[10px]">
-                              -{activeOffer.discount_percent}%
-                            </Badge>
-                          ) : hasNearExpiry ? (
-                            <Badge variant="amber" className="px-2 py-0 text-[10px]">
-                              FEFO
-                            </Badge>
-                          ) : null}
-                        </div>
-                        <h3 className="mt-0.5 line-clamp-2 text-sm sm:text-base font-bold leading-snug text-[#07211D] dark:text-foreground">
+                        <h3 className="line-clamp-1 text-xs font-semibold leading-tight text-[#07211D] dark:text-foreground">
                           {product.name}
                         </h3>
+                        <p className="mt-0.5 truncate text-[11px] font-medium text-[#5E7E79]">
+                          {formatBaseQuantity(
+                            product.quantityAvailableBaseUnits,
+                            product.base_unit_label,
+                          )}
+                          {activeOffer
+                            ? ` · -${activeOffer.discount_percent}%`
+                            : hasNearExpiry
+                              ? " · FEFO"
+                              : ""}
+                        </p>
                       </button>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between gap-2">
-                      <div className="tabular-inr">
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <div className="tabular-inr flex items-baseline gap-1.5 min-w-0">
+                        <span className="text-sm font-bold text-[#07211D] dark:text-foreground">
+                          {formatINR(unitPrice)}
+                        </span>
                         {activeOffer ? (
-                          <span className="block text-[11px] line-through text-ink-muted">
+                          <span className="text-[11px] line-through text-ink-muted">
                             {formatINR(product.selling_price)}
                           </span>
                         ) : null}
-                        <span className="text-base sm:text-lg font-extrabold text-[#07211D] dark:text-foreground">
-                          {formatINR(unitPrice)}
-                        </span>
                       </div>
 
                       <button
@@ -1969,7 +1965,7 @@ export function QuickSaleWorkspace({
                         disabled={outOfStock}
                         aria-label={`Add ${product.name} to bill`}
                         onClick={() => quickAddProductToCart(product)}
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0A3832] text-xl font-bold text-white shadow-xs transition-all duration-100 ease-out hover:bg-[#062E28] active:scale-[0.96] disabled:opacity-40"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0A3832] text-base font-bold text-white shadow-2xs transition-all duration-100 ease-out hover:bg-[#062E28] active:scale-[0.95] disabled:opacity-40"
                       >
                         +
                       </button>
@@ -1994,9 +1990,9 @@ export function QuickSaleWorkspace({
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-5 border-border-strong">
+        <Card className="lg:col-span-4 lg:sticky lg:top-4 border-border-strong overflow-hidden">
           <form onSubmit={handleConfirmSale}>
-            <CardHeader>
+            <CardHeader className="p-3 sm:p-4">
               <CardTitle>
                 {cartItems.length > 0
                   ? `Counter Bill (${cartItems.length} items)`
@@ -2004,7 +2000,7 @@ export function QuickSaleWorkspace({
                     ? selectedProduct.name
                     : dict.quickSale.title}
               </CardTitle>
-              <CardDescription className="tabular-inr">
+              <CardDescription className="tabular-inr text-[13px]">
                 {selectedProduct
                   ? `${formatINR(selectedProduct.selling_price)} / ${selectedProduct.base_unit_label} · ${formatBaseQuantity(
                       selectedProduct.quantityAvailableBaseUnits,
@@ -2014,11 +2010,22 @@ export function QuickSaleWorkspace({
               </CardDescription>
             </CardHeader>
 
-            <CardContent className="space-y-4">
-              {/* Optional Clearance Batch Offer Toggle */}
+            <CardContent className="space-y-3 p-3 sm:p-4">
+              {/* Expiry Rescue Batch Offer Toggle */}
               {selectedProductOffer ? (
-                <div className="border border-forest/40 bg-forest-soft/30 p-3 text-xs space-y-1.5">
-                  <label className="flex items-start gap-2 cursor-pointer font-semibold text-foreground">
+                <div className="surface-tint-amber rounded-2xl border px-3 py-1.5">
+                  <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2.5">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="shrink-0 rounded-full bg-[#92400E] px-2 py-0.5 text-[10px] font-bold text-white">
+                        -{selectedProductOffer.offer.discount_percent}% OFF
+                      </span>
+                      <span className="tabular-inr truncate text-xs font-semibold text-[#92400E] dark:text-amber-ink">
+                        {formatINR(
+                          selectedProductOffer.offer.clearance_unit_price,
+                        )}{" "}
+                        · exp {selectedProductOffer.batch.expiry_date}
+                      </span>
+                    </div>
                     <input
                       type="checkbox"
                       checked={useClearanceOffer}
@@ -2031,24 +2038,9 @@ export function QuickSaleWorkspace({
                         );
                         resetDraftKey();
                       }}
-                      className="mt-0.5 h-4 w-4 accent-forest"
+                      className="h-5 w-5 shrink-0 accent-[#92400E]"
                     />
-                    <span>
-                      Apply Expiry Rescue Batch ({selectedProductOffer.batch.batch_code ?? "Near-expiry"}):{" "}
-                      {selectedProductOffer.offer.discount_percent}% OFF →{" "}
-                      {formatINR(
-                        selectedProductOffer.offer.clearance_unit_price,
-                      )}
-                    </span>
                   </label>
-                  <p className="text-[11px] text-ink-secondary pl-6">
-                    Valid on batch expiring {selectedProductOffer.batch.expiry_date} (
-                    {formatBaseQuantity(
-                      selectedProductOffer.batch.quantity_on_hand,
-                      selectedProduct?.base_unit_label ?? "unit",
-                    )}{" "}
-                    left).
-                  </p>
                 </div>
               ) : null}
 
@@ -2057,13 +2049,13 @@ export function QuickSaleWorkspace({
                   {dict.quickSale.quantityLabel}
                   {selectedProduct ? ` (${selectedProduct.base_unit_label})` : ""}
                 </Label>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   <Input
                     id="qs-quantity"
                     type="number"
                     step="0.001"
                     min="0.001"
-                    className="tabular-inr font-semibold"
+                    className="min-w-16 flex-1 tabular-inr font-semibold"
                     value={quantity}
                     onChange={(event) => {
                       setQuantity(event.target.value);
@@ -2101,7 +2093,7 @@ export function QuickSaleWorkspace({
 
               {/* Multi-item Cart Preview when >0 items added */}
               {cartItems.length > 0 ? (
-                <div className="border border-border-warm bg-sandstone/35 p-3 space-y-2 text-xs">
+                <div className="rounded-2xl border border-border-warm bg-sandstone/35 p-3 space-y-2 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-foreground">
                       Bill Items ({resolvedBillTotals.lines.length})
@@ -2132,11 +2124,11 @@ export function QuickSaleWorkspace({
                 </div>
               ) : null}
 
-              <div className="space-y-2.5">
-                <Label className="text-base font-bold">
+              <div className="space-y-2">
+                <Label className="text-[11px] font-semibold uppercase tracking-wider text-[#5E7E79]">
                   {dict.quickSale.paymentModeLabel}
                 </Label>
-                <div className="space-y-2.5">
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     disabled={isSubmitting}
@@ -2147,20 +2139,20 @@ export function QuickSaleWorkspace({
                       }
                     }}
                     className={[
-                      "min-h-16 w-full rounded-2xl border-2 p-4 text-left transition-all flex items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fresh",
+                      "min-h-14 rounded-2xl border-2 px-3 py-2 text-left transition-all flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fresh",
                       paymentMode === "CASH"
                         ? "border-[#88C62A] bg-[#EDF7D9]/70"
                         : "border-black/[0.06] bg-surface hover:border-[#88C62A] hover:bg-[#EDF7D9]/35",
                     ].join(" ")}
                   >
-                    <span aria-hidden="true" className="text-3xl leading-none">
+                    <span aria-hidden="true" className="text-xl leading-none">
                       💵
                     </span>
-                    <span className="flex-1">
-                      <span className="block text-xl font-bold text-foreground">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold text-foreground">
                         {dict.quickSale.cashLabel}
                       </span>
-                      <span className="devanagari-plus2 block text-sm text-ink-secondary">
+                      <span className="block truncate text-[11px] text-ink-secondary">
                         {dict.mobileUx.cashSub}
                       </span>
                     </span>
@@ -2170,21 +2162,21 @@ export function QuickSaleWorkspace({
                     type="button"
                     onClick={() => setPaymentMode("UPI")}
                     className={[
-                      "min-h-16 w-full rounded-2xl border-2 p-4 text-left transition-all flex items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron",
+                      "min-h-14 rounded-2xl border-2 px-3 py-2 text-left transition-all flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron",
                       paymentMode === "UPI"
                         ? "border-saffron bg-saffron-soft/55"
                         : "border-black/[0.06] bg-surface hover:border-saffron hover:bg-saffron-soft/30",
                     ].join(" ")}
                   >
-                    <span aria-hidden="true" className="text-3xl leading-none">
+                    <span aria-hidden="true" className="text-xl leading-none">
                       📱
                     </span>
-                    <span className="flex-1">
-                      <span className="block text-xl font-bold text-foreground">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold text-foreground">
                         {dict.quickSale.upiLabel}
                       </span>
-                      <span className="block text-sm text-ink-secondary">
-                        {dict.mobileUx.upiSub}
+                      <span className="block truncate text-[11px] text-ink-secondary">
+                        QR / Intent
                       </span>
                     </span>
                   </button>
@@ -2193,20 +2185,20 @@ export function QuickSaleWorkspace({
                     type="button"
                     onClick={() => setPaymentMode("KHATA")}
                     className={[
-                      "min-h-16 w-full rounded-2xl border-2 p-4 text-left transition-all flex items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-status",
+                      "min-h-14 rounded-2xl border-2 px-3 py-2 text-left transition-all flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-status",
                       paymentMode === "KHATA"
                         ? "border-amber-status bg-[#FEF3C7]/75"
                         : "border-black/[0.06] bg-surface hover:border-amber-status hover:bg-[#FEF3C7]/35",
                     ].join(" ")}
                   >
-                    <span aria-hidden="true" className="text-3xl leading-none">
+                    <span aria-hidden="true" className="text-xl leading-none">
                       📖
                     </span>
-                    <span className="flex-1">
-                      <span className="block text-xl font-bold text-foreground">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold text-foreground">
                         {dict.mobileUx.khataTitle}
                       </span>
-                      <span className="devanagari-plus2 block text-sm text-ink-secondary">
+                      <span className="block truncate text-[11px] text-ink-secondary">
                         {dict.mobileUx.khataSub}
                       </span>
                     </span>
@@ -2222,20 +2214,20 @@ export function QuickSaleWorkspace({
                       }
                     }}
                     className={[
-                      "min-h-16 w-full rounded-2xl border-2 p-4 text-left transition-all flex items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900",
+                      "min-h-14 rounded-2xl border-2 px-3 py-2 text-left transition-all flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900",
                       paymentMode === "SPLIT"
                         ? "border-zinc-900 bg-sandstone/85"
                         : "border-black/[0.06] bg-surface hover:border-zinc-400 hover:bg-sandstone/40",
                     ].join(" ")}
                   >
-                    <span aria-hidden="true" className="text-3xl leading-none">
+                    <span aria-hidden="true" className="text-xl leading-none">
                       🔀
                     </span>
-                    <span className="flex-1">
-                      <span className="block text-xl font-bold text-foreground">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold text-foreground">
                         {dict.mobileUx.splitTitle}
                       </span>
-                      <span className="block text-sm text-ink-secondary">
+                      <span className="block truncate text-[11px] text-ink-secondary">
                         {dict.mobileUx.splitSub}
                       </span>
                     </span>
@@ -2244,7 +2236,7 @@ export function QuickSaleWorkspace({
               </div>
 
               {paymentMode === "KHATA" ? (
-                <div className="rounded-none border border-border-warm bg-sandstone/40 p-3 space-y-2">
+                <div className="rounded-2xl border border-border-warm bg-sandstone/40 p-3 space-y-2">
                   <Label htmlFor="qs-khata-customer">
                     Same-store Customer (Required for Khata)
                   </Label>
@@ -2267,7 +2259,7 @@ export function QuickSaleWorkspace({
                           setSelectedCustomerId(event.target.value);
                           resetDraftKey();
                         }}
-                        className="min-h-11 w-full rounded-none border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
+                        className="min-h-11 w-full rounded-xl border border-border-strong bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron"
                         required
                       >
                         <option value="">Select customer...</option>
@@ -2301,7 +2293,7 @@ export function QuickSaleWorkspace({
               ) : null}
 
               {paymentMode === "UPI" ? (
-                <div className="rounded-none border border-border-warm bg-sandstone/40 p-3 space-y-2.5">
+                <div className="rounded-2xl border border-border-warm bg-sandstone/40 p-3 space-y-2.5">
                   {upiDeepLink ? (
                     <div className="flex flex-wrap items-center gap-3">
                       <WorkspaceErrorBoundary fallbackTitle="UPI QR unavailable">
@@ -2335,7 +2327,7 @@ export function QuickSaleWorkspace({
                 </div>
               ) : null}
 
-              <div className="flex items-baseline justify-between rounded-none border border-border-strong bg-sandstone/45 px-4 py-3.5">
+              <div className="flex items-baseline justify-between rounded-2xl border border-border-strong bg-sandstone/45 px-4 py-3">
                 <div>
                   <span className="block text-sm font-semibold text-ink-secondary">
                     {dict.quickSale.totalLabel}
@@ -2350,11 +2342,44 @@ export function QuickSaleWorkspace({
                     </span>
                   ) : null}
                 </div>
-                <span className="tabular-inr font-[family-name:var(--font-display)] text-3xl font-bold text-foreground">
+                <span className="tabular-inr font-[family-name:var(--font-display)] text-[22px] font-bold text-foreground">
                   {formatINR(computedTotal)}
                 </span>
               </div>
             </CardContent>
+
+            {/* Docked Proceed to Pay bar at bottom of desktop bill pane */}
+            <div
+              data-testid="sticky-checkout-footer"
+              className="flex items-center justify-between gap-3 border-t border-white/10 bg-[#0A2E28] p-3 text-white"
+            >
+              <div className="min-w-0">
+                <span className="block text-[11px] font-medium text-[#8FB8B0]">
+                  {resolvedBillTotals.lines.length} item(s) · {paymentMode}
+                </span>
+                <span className="tabular-inr block truncate text-base font-extrabold text-white">
+                  {formatINR(computedTotal)}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => void triggerCheckoutAction()}
+                disabled={
+                  isSubmitting ||
+                  resolvedBillTotals.lines.length === 0 ||
+                  (paymentMode === "KHATA" && !selectedCustomerId)
+                }
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#E6F2EE] px-4 py-2 text-xs font-bold text-[#0A3832] shadow-sm transition-all duration-100 ease-out hover:bg-white active:scale-[0.96] disabled:bg-white/15 disabled:text-white/40"
+              >
+                <span>
+                  {isSubmitting
+                    ? dict.quickSale.confirmingCta
+                    : paymentMode === "SPLIT"
+                      ? "SplitPay →"
+                      : "Proceed to Pay →"}
+                </span>
+              </button>
+            </div>
           </form>
         </Card>
       </div>
@@ -2472,7 +2497,7 @@ export function QuickSaleWorkspace({
       </div>
       {/* End Desktop Container */}
 
-      {/* Desktop Sticky Cart & Voice Pill (md: only) */}
+      {/* Desktop Voice Pill FAB (md: only, lifted above tablet cart pill below lg) */}
       <button
         type="button"
         aria-label="Desktop Bol Ke Bill Voice Checkout"
@@ -2480,45 +2505,11 @@ export function QuickSaleWorkspace({
         onMouseEnter={() => {
           void import("@/components/voice-checkout/voice-checkout-sheet");
         }}
-        className="hidden md:inline-flex fixed bottom-24 right-6 z-30 min-h-11 items-center gap-2 rounded-full bg-[#0A3832] px-4 py-2 text-sm font-bold text-white shadow-xl transition-transform duration-100 ease-out hover:scale-105 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6F2EE]"
+        className="hidden md:inline-flex fixed bottom-20 right-4 z-30 min-h-11 items-center gap-2 rounded-full bg-[#0A3832] px-4 py-2 text-sm font-bold text-white shadow-xl transition-transform duration-100 ease-out hover:scale-105 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6F2EE] lg:bottom-6 lg:right-6"
       >
         <span aria-hidden="true">🎙️</span>
         <span>Bol Ke Bill</span>
       </button>
-
-      <div
-        data-testid="sticky-checkout-footer"
-        className="hidden md:block sticky bottom-4 z-30 mx-auto max-w-lg"
-      >
-        <div className="flex items-center justify-between gap-3 rounded-full border border-white/10 bg-[#0A2E28] p-2.5 pl-5 text-white shadow-2xl">
-          <div className="min-w-0">
-            <span className="block text-[11px] font-medium text-[#8FB8B0]">
-              {resolvedBillTotals.lines.length} item(s) · {paymentMode}
-            </span>
-            <span className="tabular-inr block truncate text-base sm:text-lg font-extrabold text-white">
-              {formatINR(computedTotal)}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => void triggerCheckoutAction()}
-            disabled={
-              isSubmitting ||
-              resolvedBillTotals.lines.length === 0 ||
-              (paymentMode === "KHATA" && !selectedCustomerId)
-            }
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#E6F2EE] px-5 py-2.5 text-sm font-bold text-[#0A3832] shadow-md transition-all duration-100 ease-out hover:bg-white active:scale-[0.96] disabled:bg-white/15 disabled:text-white/40"
-          >
-            <span>
-              {isSubmitting
-                ? dict.quickSale.confirmingCta
-                : paymentMode === "SPLIT"
-                  ? "SplitPay →"
-                  : "Proceed to Pay →"}
-            </span>
-          </button>
-        </div>
-      </div>
 
       {/* 5. Mobile Slide-Up Cart & Checkout Drawer */}
       {mobileCartOpen && typeof document !== "undefined"
@@ -2527,7 +2518,7 @@ export function QuickSaleWorkspace({
               role="dialog"
               aria-modal="true"
               aria-label="Mobile Bill & Checkout Drawer"
-              className="fixed inset-0 z-50 flex items-end justify-center bg-[#062E28]/60 backdrop-blur-xs md:hidden"
+              className="fixed inset-0 z-50 flex items-end justify-center bg-[#062E28]/60 backdrop-blur-xs lg:hidden"
               onClick={() => setMobileCartOpen(false)}
             >
               <div
@@ -2615,6 +2606,7 @@ export function QuickSaleWorkspace({
                                 name={product.name}
                                 imageUrl={resolveProductImageUrl(product)}
                                 categoryEmoji={getProductCategoryEmoji(product.categoryName)}
+                                categoryName={product.categoryName}
                               />
                               <div className="min-w-0 flex-1">
                                 <p className="truncate text-sm font-bold text-[#07211D]">
