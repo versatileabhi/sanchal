@@ -39,6 +39,10 @@ export function GallaOverviewStrip({
     khataDue: initialKhataDue,
   });
 
+  const [sparkPoints, setSparkPoints] = useState<number[]>(() =>
+    buildSalesSparklinePoints(initialSales ?? []),
+  );
+
   useEffect(() => {
     let active = true;
 
@@ -79,6 +83,7 @@ export function GallaOverviewStrip({
 
       if (snap || queueItems.length > 0) {
         setMetrics({ salesTotal, billCount, khataDue });
+        setSparkPoints(buildSalesSparklinePoints(mergedSales));
       }
     };
 
@@ -107,46 +112,112 @@ export function GallaOverviewStrip({
     initialKhataDue,
   ]);
 
+  const sparklineCoords = buildSparklineSvgPath(sparkPoints, 96, 32);
+
   return (
-    <section aria-label="Galla Overview" className="animate-enter-2 space-y-1.5">
-      <div className="flex items-center justify-between px-0.5">
-        <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#4A6964]">
+    <section aria-label="Galla Overview" className="animate-enter-2">
+      <div className="mb-2 flex items-center justify-between px-0.5">
+        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[#5E7E79]">
           Galla Overview
         </h2>
-        <span className="text-[11px] font-medium text-[#5E7E79]">Live Ledger</span>
+        <span className="text-[11px] font-medium text-[#5E7E79]">
+          Live Ledger
+        </span>
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-teal-900/[0.06] bg-white p-2.5 text-center shadow-[0_4px_20px_rgba(10,56,50,0.04)]">
-          <div className="flex items-center gap-1 text-[11px] font-semibold text-[#4A6964]">
-            <span className="h-2 w-2 rounded-full bg-[#0A3832]" aria-hidden="true" />
-            <span>Sales</span>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-12">
+        {/* HERO Sales Bento Card (Max ONE dark gradient hero per screen) */}
+        <div className="col-span-2 lg:col-span-6 flex flex-col justify-between rounded-2xl bg-gradient-to-br from-[#062E28] via-[#0A3832] to-[#0D4E44] p-3 sm:p-4 text-white shadow-[0_10px_28px_rgba(6,46,40,0.18)]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#CDE4DD]">
+              Sales
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#E6F2EE]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#34D399]" aria-hidden="true" />
+              Live Ledger
+            </span>
           </div>
-          <span className="tabular-inr mt-0.5 font-[family-name:var(--font-display)] text-base sm:text-lg font-extrabold tracking-tight text-[#07211D]">
-            {formatINR(metrics.salesTotal)}
-          </span>
+
+          <div className="mt-2 flex items-end justify-between gap-3">
+            <span className="tabular-inr font-[family-name:var(--font-display)] text-[32px] font-bold leading-none tracking-tight text-white">
+              {formatINR(metrics.salesTotal)}
+            </span>
+
+            {sparklineCoords ? (
+              <svg
+                viewBox="0 0 96 32"
+                className="h-8 w-24 shrink-0 overflow-visible"
+                aria-hidden="true"
+              >
+                <polyline
+                  fill="none"
+                  stroke="#6EE7B7"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  points={sparklineCoords}
+                />
+              </svg>
+            ) : null}
+          </div>
         </div>
 
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-teal-900/[0.06] bg-white p-2.5 text-center shadow-[0_4px_20px_rgba(10,56,50,0.04)]">
-          <div className="flex items-center gap-1 text-[11px] font-semibold text-[#4A6964]">
+        {/* Mint-tinted Bills Tile */}
+        <div className="col-span-1 lg:col-span-3 surface-tint-mint flex flex-col justify-between rounded-2xl border p-3 sm:p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#4A6964]">
             <span className="h-2 w-2 rounded-full bg-[#0D5C50]" aria-hidden="true" />
             <span>Bills</span>
           </div>
-          <span className="tabular-inr mt-0.5 font-[family-name:var(--font-display)] text-base sm:text-lg font-extrabold tracking-tight text-[#07211D]">
+          <span className="tabular-inr mt-2 font-[family-name:var(--font-display)] text-[22px] font-bold leading-tight tracking-tight text-[#07211D] dark:text-foreground">
             {metrics.billCount} Paid
           </span>
         </div>
 
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-teal-900/[0.06] bg-white p-2.5 text-center shadow-[0_4px_20px_rgba(10,56,50,0.04)]">
-          <div className="flex items-center gap-1 text-[11px] font-semibold text-[#4A6964]">
+        {/* Amber-tinted Udhaar Tile */}
+        <div className="col-span-1 lg:col-span-3 surface-tint-amber flex flex-col justify-between rounded-2xl border p-3 sm:p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#92400E]">
             <span className="h-2 w-2 rounded-full bg-[#D97706]" aria-hidden="true" />
             <span>Udhaar</span>
           </div>
-          <span className="tabular-inr mt-0.5 font-[family-name:var(--font-display)] text-base sm:text-lg font-extrabold tracking-tight text-[#92400E]">
+          <span className="tabular-inr mt-2 font-[family-name:var(--font-display)] text-[22px] font-bold leading-tight tracking-tight text-[#92400E] dark:text-amber-ink">
             {formatINR(metrics.khataDue)}
           </span>
         </div>
       </div>
     </section>
   );
+}
+
+function buildSalesSparklinePoints(sales: CounterSaleWithItems[]): number[] {
+  if (!sales || sales.length === 0) return [];
+  const byDay = new Map<string, number>();
+  for (const sale of sales) {
+    const day = (sale.created_at ?? "").slice(0, 10);
+    if (!day) continue;
+    byDay.set(day, (byDay.get(day) ?? 0) + Number(sale.grand_total || 0));
+  }
+  const sortedDays = Array.from(byDay.entries())
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .slice(-7)
+    .map(([, v]) => v);
+  if (sortedDays.length === 0) return [];
+  return sortedDays.length === 1 ? [0, sortedDays[0]!] : sortedDays;
+}
+
+function buildSparklineSvgPath(
+  values: number[],
+  width: number,
+  height: number,
+): string | null {
+  if (values.length < 2) return null;
+  const max = Math.max(...values, 1);
+  const min = Math.min(...values, 0);
+  const range = Math.max(max - min, 1);
+  return values
+    .map((val, idx) => {
+      const x = (idx / (values.length - 1)) * width;
+      const y = height - 4 - ((val - min) / range) * (height - 8);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
 }

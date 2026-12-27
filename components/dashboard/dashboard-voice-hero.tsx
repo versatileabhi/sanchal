@@ -80,25 +80,25 @@ export function DashboardVoiceHero({
 
   return (
     <>
-      <div className="animate-enter-1 relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#062E28] via-[#0A3832] to-[#0D4E44] p-4 text-white shadow-[0_8px_28px_rgba(6,46,40,0.2)]">
-        {/* Subtle ambient glow behind hero banner */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-10 -right-10 h-36 w-36 rounded-full bg-[#34D399]/15 blur-2xl"
-        />
-
-        <div className="relative flex items-center justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#E6F2EE] backdrop-blur-xs">
+      <div className="animate-enter-1 surface-tint-mint relative overflow-hidden rounded-2xl border p-3 shadow-[0_2px_12px_rgba(10,56,50,0.04)] sm:p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#0A3832] text-lg text-white shadow-xs">
               <span aria-hidden="true">🎙️</span>
-              <span>Active Counter</span>
             </span>
-            <h2 className="font-[family-name:var(--font-display)] text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
-              {dict.mobileUx.bolHeroTitle}
-            </h2>
-            <p className="truncate text-xs sm:text-sm text-[#CDE4DD]">
-              Speak items in Marathi, Hindi, English
-            </p>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="truncate font-[family-name:var(--font-display)] text-[20px] sm:text-[24px] font-semibold leading-tight text-[#07211D] dark:text-foreground">
+                  {dict.mobileUx.bolHeroTitle}
+                </h2>
+                <span className="hidden sm:inline-flex items-center rounded-full bg-[#0A3832]/10 px-2 py-0.5 text-[11px] font-semibold text-[#0A3832] dark:text-forest-ink">
+                  Voice POS
+                </span>
+              </div>
+              <p className="truncate text-[13px] text-[#4A6964] dark:text-ink-secondary">
+                Speak items in Marathi, Hindi, English
+              </p>
+            </div>
           </div>
 
           <button
@@ -111,7 +111,7 @@ export function DashboardVoiceHero({
             onFocus={() => {
               void import("@/components/voice-checkout/voice-checkout-sheet");
             }}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-lg font-bold text-[#0A3832] shadow-md transition-all duration-100 ease-out hover:scale-105 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6F2EE]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0A3832] text-lg font-bold text-white shadow-sm transition-all duration-100 ease-out hover:bg-[#062E28] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3832]"
           >
             <span aria-hidden="true">→</span>
           </button>
